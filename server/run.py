@@ -43,6 +43,8 @@ def main() -> int:
                        f"{c['patients_before']:>6,} -> {c['patients_after']:>6,}  "
                        f"({c['patients_after'] - c['patients_before']:+,})")
             print(f"  {c['drug']:<28} {numbers}")
+    for m in report["unit_mismatches"]:
+        print(f"\nUnit mismatch: {m['rows']:,} results for {m['code']} in {m['unit']}\n  {m['note']}")
     print("\nAdults with type 2 diabetes and an HbA1c above 5.7% after first metformin:")
     print(f"  {count if count >= 10 else 'Refused: fewer than 10 patients match.'}")
     print(f"Published in {report['run_seconds']} seconds")
