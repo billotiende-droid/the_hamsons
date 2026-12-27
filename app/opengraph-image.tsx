@@ -74,7 +74,7 @@ export default function OpengraphImage() {
         </div>
 
         <div style={{ display: 'flex', fontSize: 21, letterSpacing: 3, color: '#4A645F' }}>
-          METHOD V2.3 · ROUNDED TO THE NEAREST 5 · WITHHELD BELOW 8
+          METHOD V2.3 · ROUNDED TO THE NEAREST 5 · WITHHELD BELOW 10
         </div>
       </div>
     ),

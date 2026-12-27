@@ -10,7 +10,7 @@ import {
 export const metadata: Metadata = {
   title: 'Method',
   description:
-    'How The Hamsons evaluates a question, why counts below eight people are withheld, and what is never released from the clinical record.',
+    `How The Hamsons evaluates a question, why counts below ${DISCLOSURE_THRESHOLD} people are withheld, and what is never released from the clinical record.`,
   alternates: { canonical: '/method' },
 }
 
@@ -176,7 +176,7 @@ export default function MethodPage() {
               <p>
                 Refusals are returned as a normal, successful response from the counting service. A question that has
                 been refused can be adjusted and re-run as often as needed. Each attempt is subject to the same rule,
-                and a refused attempt never distinguishes between zero people and seven.
+                and a refused attempt never distinguishes between zero people and {DISCLOSURE_THRESHOLD - 1}.
               </p>
 
               <h2 id="limitations">Limitations</h2>
