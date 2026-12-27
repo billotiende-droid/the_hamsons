@@ -36,6 +36,13 @@ def main() -> int:
         for label in ("rejected", "changed"):
             for rule, rows in f[label].items():
                 print(f"  {label:<9} {rule:<32} {rows:>10,}")
+    if report["drug_name_corrections"]:
+        print("\nPatients per drug, before and after the drug-name corrections:")
+        for c in report["drug_name_corrections"]:
+            numbers = ("withheld: a count or change is under 10" if c.get("withheld") else
+                       f"{c['patients_before']:>6,} -> {c['patients_after']:>6,}  "
+                       f"({c['patients_after'] - c['patients_before']:+,})")
+            print(f"  {c['drug']:<28} {numbers}")
     print("\nAdults with type 2 diabetes and an HbA1c above 5.7% after first metformin:")
     print(f"  {count if count >= 10 else 'Refused: fewer than 10 patients match.'}")
     print(f"Published in {report['run_seconds']} seconds")
