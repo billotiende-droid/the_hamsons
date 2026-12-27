@@ -39,6 +39,7 @@ MINERALS = {"ferrous", "magnesium", "calcium", "sodium", "potassium", "lithium",
 
 # Fixes made to the text before the name rules run. Each run reports the patients counted before and after them.
 CORRECTIONS = [(re.compile(pattern, re.I), replacement) for pattern, replacement in [
+    (r"^abuse-deterrent\s+", ""),                      # a tablet feature, not a drug
 ]]
 
 _LEAD = re.compile(r"^(nda\d+\s+)?(\d[\d.]*\s*(hr|ml|actuat|day)\s+)*", re.I)
