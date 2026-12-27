@@ -75,5 +75,7 @@ def _drug_name_corrections(cur) -> list[dict]:
         SELECT drug, COALESCE(b.patients, 0), COALESCE(a.patients, 0)
         FROM before b FULL JOIN after a USING (drug)
         WHERE a.patients IS DISTINCT FROM b.patients ORDER BY drug""")
-    return [{"drug": drug, "patients_before": before, "patients_after": after}
+    # A small difference between two counts identifies people just as a small count does.
+    return [{"drug": drug, "withheld": True} if any(0 < n < 10 for n in (before, after, abs(after - before)))
+            else {"drug": drug, "patients_before": before, "patients_after": after}
             for drug, before, after in cur.fetchall()]
