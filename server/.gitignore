@@ -1,0 +1,9 @@
+.env
+*.csv
+*.zip
+__pycache__/
+.pytest_cache/
+sample-data/
+coherent-clinical-data-csv/
+.venv/
+.ruff_cache/

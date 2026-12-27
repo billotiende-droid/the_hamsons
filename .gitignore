@@ -1,0 +1,31 @@
+# Has its own repository
+/frontend/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Patient data and archives
+*.csv
+*.zip
+/server/data/
+sample-data/
+coherent-clinical-data-csv/
+
+# Python dependencies and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Documents kept on this computer only
+*.md
+
+# Logs, editors and system files
+*.log
+.vscode/
+.idea/
+.DS_Store
