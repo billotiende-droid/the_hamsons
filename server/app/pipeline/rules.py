@@ -16,6 +16,9 @@ for _code, _per_mmol in [("2339-0", 18.016), ("2345-7", 18.016),   # glucose
                          ("2571-8", 88.57)]:                       # triglycerides
     UNIT_RULES += [(_code, "mg/dl", "mg/dL", 1, 0), (_code, "mmol/l", "mg/dL", _per_mmol, 0)]
 
+# Kidney filtration per standard body surface area. The unit is fixed here, never chosen by how common it is.
+UNIT_RULES += [("33914-3", "ml/min/{1.73_m2}", "mL/min/{1.73_m2}", 1, 0)]
+
 # Values outside these limits, in the standard unit, are treated as errors.
 PLAUSIBLE = [("4548-4", 2, 25), ("2339-0", 10, 2000), ("2345-7", 10, 2000)]
 
