@@ -2,10 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { ResultPanel } from '@/components/explore/result-panel'
-import { loadCatalogue, loadCount, loadQuality } from '@/lib/api/server'
-import { getFollowUps } from '@/lib/explore/follow-ups'
-import { emptyQuery, toCountRequest } from '@/lib/explore/query'
-import { formatCount, formatDate, formatMonth, formatPercent } from '@/lib/format'
+import { ServiceNotice } from '@/components/service-notice'
+import { loadFromApi } from '@/lib/api/server'
+import { exploreHref } from '@/lib/explore/query'
+import { HBA1C, METFORMIN, TYPE_2_DIABETES } from '@/lib/explore/suggestions'
+import { formatCount, formatDate, formatRule } from '@/lib/format'
 import { siteConfig } from '@/lib/site'
 
 export const metadata: Metadata = {
@@ -14,24 +15,21 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
-const EXAMPLE_QUERY = {
-  ...emptyQuery(),
-  conditions: ['type-2-diabetes'],
-  drugs: ['metformin'],
-  age: { min: 40, max: 60 },
+const EXPLORE_RESEARCH_QUESTION = {
+  id: 'explore-research',
+  label: 'Open it in the explorer',
+  detail: 'Without the age and date rules, so the count can differ',
+  href: exploreHref({ diagnosis: TYPE_2_DIABETES, drug: METFORMIN, lab: { code: HBA1C, operator: '>', value: 5.7 } }),
 }
 
 export default async function HomePage() {
-  const [catalogue, quality, exampleResult] = await Promise.all([
-    loadCatalogue(),
-    loadQuality(),
-    loadCount(toCountRequest(EXAMPLE_QUERY)),
-  ])
-  const exampleFollowUps = getFollowUps(EXAMPLE_QUERY, exampleResult, catalogue)
-
-  const primaryCare = quality.sources.find((source) => source.id === 'primary-care') ?? quality.sources[0]
-  const latestRefresh = [...quality.sources].sort((a, b) => b.refreshedAt.localeCompare(a.refreshedAt))[0]
-  const totalRecords = quality.sources.reduce((sum, source) => sum + source.records, 0)
+  const loaded = await loadFromApi((api) =>
+    Promise.all([api.getMeta(), api.getResearchQuestion(), api.getQualityReport()]),
+  )
+  if (!loaded.ok) return <ServiceNotice problem={loaded.problem} />
+  const [meta, research, report] = loaded.data
+  const files = Object.entries(report.files)
+  const rowsKept = files.reduce((sum, [, file]) => sum + file.kept, 0)
 
   return (
     <main id="content">
@@ -41,8 +39,8 @@ export default async function HomePage() {
             <p className="eyebrow">Clinical data platform</p>
             <h1 className="display-title mt-4">Ask the record a question. Get a count you can defend.</h1>
             <p className="lede mt-5 max-w-xl">
-              The Hamsons counts people in linked clinical records. You choose the criteria; the platform returns a
-              rounded number, or withholds it when the cohort is too small to protect.
+              The Hamsons counts patients in clinical records. You choose the filters; the platform returns a number,
+              or withholds it when the group is too small to protect.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/explore" className="btn btn-primary">
@@ -53,15 +51,14 @@ export default async function HomePage() {
                 Read the method
               </Link>
             </div>
-            <p className="meta mt-6">No patient-level records leave the counting service.</p>
+            <p className="meta mt-6">No patient records leave the counting service. All patients are synthetic.</p>
           </div>
 
           <div className="lg:pl-2">
             <ResultPanel
-              query={EXAMPLE_QUERY}
-              result={exampleResult}
-              catalogue={catalogue}
-              followUps={exampleFollowUps}
+              question={research.question}
+              result={research.result}
+              followUps={[EXPLORE_RESEARCH_QUESTION]}
             />
           </div>
         </div>
@@ -87,21 +84,19 @@ export default async function HomePage() {
             <article className="border-t border-line pt-5">
               <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">Questions, not queries</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">
-                Assemble a question from coded diagnoses, prescriptions, laboratory results, age and recorded sex. No
-                code to write, and no access to rows.
+                Build a question from a diagnosis, a drug and a lab result. No code to write, and no access to rows.
               </p>
             </article>
             <article className="border-t border-line pt-5">
               <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">Counts, not records</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">
-                Every answer is a number of people, rounded to the nearest {catalogue.rounding}. Patient-level data
-                stays inside the counting service.
+                Every answer is a number of patients. Their records stay inside the counting service.
               </p>
             </article>
             <article className="border-t border-line pt-5">
               <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">Refusals, not errors</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">
-                When fewer than {catalogue.threshold} people match, the count is withheld and the reason is shown. A
+                When fewer than {meta.minimum_count} patients match, the count is withheld and the reason is shown. A
                 refusal is the privacy rule doing its job.
               </p>
             </article>
@@ -115,7 +110,7 @@ export default async function HomePage() {
             <div className="max-w-2xl">
               <p className="eyebrow">The record</p>
               <h2 id="record-heading" className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-ink sm:text-4xl">
-                What is in the record today
+                What is in the {meta.is_sample ? 'invented sample' : 'dataset'} today
               </h2>
             </div>
             <Link href="/quality" className="link-action text-sm">
@@ -125,65 +120,57 @@ export default async function HomePage() {
 
           <dl className="mt-8 grid gap-8 border-t border-line pt-8 sm:grid-cols-3">
             <div>
-              <dt className="eyebrow">Registered population</dt>
+              <dt className="eyebrow">Patients</dt>
               <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-[-0.02em] text-ink">
-                {primaryCare ? formatCount(primaryCare.people) : '—'}
+                {formatCount(report.files.patients?.kept ?? 0)}
               </dd>
-              <dd className="mt-1 text-sm text-ink-muted">people in primary care</dd>
+              <dd className="mt-1 text-sm text-ink-muted">synthetic patients</dd>
             </div>
             <div>
-              <dt className="eyebrow">Sources</dt>
+              <dt className="eyebrow">Rows</dt>
               <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-[-0.02em] text-ink">
-                {quality.sources.length}
+                {formatCount(rowsKept)}
               </dd>
-              <dd className="mt-1 text-sm text-ink-muted">linked extracts</dd>
+              <dd className="mt-1 text-sm text-ink-muted">kept after cleaning</dd>
             </div>
             <div>
-              <dt className="eyebrow">Most recent refresh</dt>
+              <dt className="eyebrow">Published</dt>
               <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-[-0.02em] text-ink">
-                {latestRefresh ? formatDate(latestRefresh.refreshedAt) : '—'}
+                {formatDate(meta.published_at)}
               </dd>
-              <dd className="mt-1 text-sm text-ink-muted">
-                {latestRefresh ? latestRefresh.name : 'No source reported'}
-              </dd>
+              <dd className="mt-1 text-sm text-ink-muted">current dataset</dd>
             </div>
           </dl>
 
           <div className="solid-card mt-8 overflow-hidden">
             <div className="overflow-x-auto px-5 sm:px-8">
-              <table className="data-table min-w-[40rem]">
-                <caption className="sr-only">Sources feeding the record, with coverage, refresh date and completeness</caption>
+              <table className="data-table min-w-[32rem]">
+                <caption className="sr-only">Rows read and kept from each source file</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Source</th>
-                    <th scope="col">Covers</th>
-                    <th scope="col">Last refreshed</th>
-                    <th scope="col">Completeness</th>
+                    <th scope="col">File</th>
+                    <th scope="col">Rows read</th>
+                    <th scope="col">Rows kept</th>
+                    <th scope="col">Rows rejected</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {quality.sources.map((source) => (
-                    <tr key={source.id}>
+                  {files.map(([name, file]) => (
+                    <tr key={name}>
                       <th
                         scope="row"
                         className="py-3.5 pr-4 text-left font-sans text-sm font-medium normal-case tracking-normal text-ink"
                       >
-                        {source.name}
+                        {formatRule(name)}
                       </th>
-                      <td className="tabular-nums">
-                        {formatMonth(source.coverageStart)} – {formatMonth(source.coverageEnd)}
-                      </td>
-                      <td className="tabular-nums">{formatDate(source.refreshedAt)}</td>
-                      <td className="tabular-nums">{formatPercent(source.completeness)}</td>
+                      <td className="tabular-nums">{formatCount(file.read)}</td>
+                      <td className="tabular-nums">{formatCount(file.kept)}</td>
+                      <td className="tabular-nums">{formatCount(file.read - file.kept)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="border-t border-line px-5 py-3 text-sm text-ink-muted sm:px-8">
-              {formatCount(totalRecords)} records held across {quality.sources.length} sources. Completeness is the
-              share of records that carry the field a count depends on.
-            </p>
           </div>
 
           <div className="mt-16 rounded-3xl bg-ink px-6 py-10 text-on-ink sm:px-10 sm:py-12">
@@ -196,8 +183,7 @@ export default async function HomePage() {
                   Start with a question you already ask.
                 </h2>
                 <p className="mt-3 text-pretty text-[15px] leading-relaxed text-on-ink-muted">
-                  Adults with type 2 diabetes on metformin is one example, and it is running above on this page. Yours
-                  takes about a minute to build.
+                  The research question at the top of this page is one example. Yours takes about a minute to build.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
