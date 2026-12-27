@@ -10,6 +10,7 @@ from app.pipeline import rules
     ("3 ML Amiodarone hydrocholoride 50 MG/ML Prefilled Syringe", "amiodarone"),
     ("NITROFURANTOIN  MACROCRYSTALS 50 MG Oral Capsule", "nitrofurantoin"),
     ("Norinyl 1+50 28 Day Pack", "mestranol / norethindrone"),
+    ("Ortho Tri-Cyclen 28 Day Pack", "ethinyl estradiol / norgestimate"),
 ])
 def test_generic_names_that_once_came_out_wrong(text, name):
     assert rules.uncorrected_name(text) != name
@@ -18,7 +19,6 @@ def test_generic_names_that_once_came_out_wrong(text, name):
 
 @pytest.mark.xfail(strict=True, reason="drug-name rule not fixed yet")
 @pytest.mark.parametrize("text, name", [
-    ("Ortho Tri-Cyclen 28 Day Pack", "ethinyl estradiol / norgestimate"),
     ("Verzenio 100 MG Oral Tablet", "abemaciclib"),
 ])
 def test_generic_names_that_come_out_wrong(text, name):
