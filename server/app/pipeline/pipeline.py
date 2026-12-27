@@ -26,6 +26,7 @@ def run(database_url: str, data: Path, as_of: date | None = None, sample: bool =
         script("01_staging.sql")
         cur.execute("INSERT INTO run_settings VALUES (%s)", [as_of or date.today()])
         cur.executemany("INSERT INTO unit_rules VALUES (%s, %s, %s, %s, %s)", rules.UNIT_RULES)
+        cur.executemany("INSERT INTO unit_mismatches VALUES (%s, %s, %s)", rules.UNIT_MISMATCHES)
         cur.executemany("INSERT INTO plausible VALUES (%s, %s, %s)", rules.PLAUSIBLE)
 
         read, identifiers = {}, set()
