@@ -45,6 +45,7 @@ CORRECTIONS = [(re.compile(pattern, re.I), replacement) for pattern, replacement
     (r"\s+macrocrystals\b", ""),                       # a form of nitrofurantoin
     (r"^norinyl 1\+50\b.*$", "mestranol / norethindrone"),
     (r"^ortho tri-cyclen\b.*$", "ethinyl estradiol / norgestimate"),
+    (r"^verzenio\b.*$", "abemaciclib"),
 ]]
 
 _LEAD = re.compile(r"^(nda\d+\s+)?(\d[\d.]*\s*(hr|ml|actuat|day)\s+)*", re.I)
