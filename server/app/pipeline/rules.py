@@ -41,6 +41,7 @@ MINERALS = {"ferrous", "magnesium", "calcium", "sodium", "potassium", "lithium",
 CORRECTIONS = [(re.compile(pattern, re.I), replacement) for pattern, replacement in [
     (r"^abuse-deterrent\s+", ""),                      # a tablet feature, not a drug
     (r"^([a-z]{4,})/(?=[a-z]{4,}$)", r"\1 / "),         # Acetaminophen/Hydrocodone
+    (r"\bhydrocholoride\b", "hydrochloride"),          # spelling mistake in the source
 ]]
 
 _LEAD = re.compile(r"^(nda\d+\s+)?(\d[\d.]*\s*(hr|ml|actuat|day)\s+)*", re.I)
