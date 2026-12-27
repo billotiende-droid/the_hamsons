@@ -52,7 +52,9 @@ python scripts/export_openapi.py           # rewrite contract/openapi.json after
 ```
 
 `break_it.py` and the tests use `hamsons_test`, never the published database. They share it, so run one at a time.
-Seven tests are marked as expected failures: they record drug names the rules still get wrong.
+
+`run.py` also prints how the drug-name corrections changed each drug's patient count, and how many results were
+rejected because their unit can't be pooled. Both are saved with the dataset, but the API doesn't serve them.
 
 ## Open the app
 Use two terminals. In the first, load the settings as shown above, then start the backend:
