@@ -62,4 +62,18 @@ def _report(cur, read: dict[str, int]) -> dict:
         if read[name] != kept + sum(rejected.values()):
             raise RuntimeError(f"{name}: not every row is accounted for")
         files[name] = {"read": read[name], "kept": kept, "rejected": rejected, "changed": dict(cur.fetchall())}
-    return {"files": files, "dates_shifted": True}
+    return {"files": files, "dates_shifted": True, "drug_name_corrections": _drug_name_corrections(cur)}
+
+
+def _drug_name_corrections(cur) -> list[dict]:
+    """Patients per drug without and with the name corrections, for each drug whose count they change."""
+    cur.execute("""
+        WITH taken AS (SELECT DISTINCT patient_id, ingredients, uncorrected FROM courses_checked
+                       WHERE reason IS NULL AND source = 'medications'),
+        before AS (SELECT drug, count(DISTINCT patient_id) AS patients FROM taken, unnest(uncorrected) drug GROUP BY 1),
+        after AS (SELECT drug, count(DISTINCT patient_id) AS patients FROM taken, unnest(ingredients) drug GROUP BY 1)
+        SELECT drug, COALESCE(b.patients, 0), COALESCE(a.patients, 0)
+        FROM before b FULL JOIN after a USING (drug)
+        WHERE a.patients IS DISTINCT FROM b.patients ORDER BY drug""")
+    return [{"drug": drug, "patients_before": before, "patients_after": after}
+            for drug, before, after in cur.fetchall()]

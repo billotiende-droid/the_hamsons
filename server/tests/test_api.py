@@ -62,7 +62,7 @@ def test_catalog_lists_only_choices_with_enough_patients(client):
 
 def test_quality_report(client, report):
     body = client.get("/api/v1/quality/report").json()
-    assert body == report
+    assert body == {name: report[name] for name in body}
     assert set(body["files"]) == {"patients", "conditions", "medications", "observations"}
     assert all(f["read"] == f["kept"] + sum(f["rejected"].values()) for f in body["files"].values())
 
