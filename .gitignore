@@ -8,6 +8,7 @@
 # production
 /build
 
+
 # testing
 /coverage
 /playwright-report/
@@ -30,3 +31,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local notes
+/BUILD_LOG.md
