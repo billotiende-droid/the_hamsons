@@ -25,3 +25,11 @@ def test_a_change_of_fewer_than_ten_patients_gives_no_numbers(publish):
                            + prescriptions(people[30:33], ABUSE_DETERRENT))
     assert publish(rows)["drug_name_corrections"] == [
         {"drug": "abuse-deterrent", "withheld": True}, {"drug": "oxycodone", "withheld": True}]
+
+
+def test_the_api_does_not_serve_these_patient_counts(client, publish):
+    rows, people = make_people(40)
+    rows["medications"] = prescriptions(people, ABUSE_DETERRENT)
+    publish(rows)
+    body = client.get("/api/v1/quality/report").json()
+    assert "drug_name_corrections" not in body
