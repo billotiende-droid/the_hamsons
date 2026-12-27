@@ -1,0 +1,688 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "The Hamsons Clinical Data API",
+    "version": "1.0.0",
+    "summary": "Governed aggregate counts over linked clinical records.",
+    "description": "The frontend never receives patient-level records. It reads the filter vocabulary, submits a question and receives either a rounded count or a refusal explaining why the count cannot be released. Every response that carries a count is subject to the same disclosure rule: cohorts smaller than the threshold are withheld and released counts are rounded.\n\nIn this repository `lib/server/` implements the contract as a deterministic reference service so the frontend can run without the clinical backend. When `API_BASE_URL` is set, the server-side data access layer sends the same requests to the real backend instead."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "Same-origin route handlers backed by the reference service"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Catalogue",
+      "description": "What the record can be asked about."
+    },
+    {
+      "name": "Counts",
+      "description": "Governed counts of people matching a question."
+    },
+    {
+      "name": "Quality",
+      "description": "Freshness and completeness of each source."
+    }
+  ],
+  "paths": {
+    "/catalogue": {
+      "get": {
+        "operationId": "getCatalogue",
+        "summary": "List the filter vocabulary accepted by /counts",
+        "tags": [
+          "Catalogue"
+        ],
+        "responses": {
+          "200": {
+            "description": "Conditions, drugs, laboratory tests, sex categories and the disclosure parameters in force.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalogue"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/counts": {
+      "post": {
+        "operationId": "requestCount",
+        "summary": "Count the people who match a question",
+        "description": "Filters combine with AND: a person must match every supplied condition, drug, laboratory criterion, age range and sex category. A response is always one of two outcomes. `released` carries a count rounded to the nearest `rounding` people. `refused` carries no count at all: the matching cohort is smaller than `threshold`, so releasing a number could identify someone. A refusal is a policy outcome, not an error, and is returned with HTTP 200.",
+        "tags": [
+          "Counts"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The question was evaluated. `released` carries a count; `refused` explains why no count is released.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/quality": {
+      "get": {
+        "operationId": "getQuality",
+        "summary": "Report freshness, completeness and gaps for each source",
+        "tags": [
+          "Quality"
+        ],
+        "responses": {
+          "200": {
+            "description": "Quality report for every source that feeds the record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityReport"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "InvalidRequest": {
+        "description": "The request body does not match the contract.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "The counting service is unavailable. No partial or cached count is returned.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Sex": {
+        "type": "string",
+        "enum": [
+          "any",
+          "female",
+          "male"
+        ],
+        "default": "any"
+      },
+      "AgeRange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "min",
+          "max"
+        ],
+        "properties": {
+          "min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 110
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 110
+          }
+        }
+      },
+      "LabOperator": {
+        "type": "string",
+        "enum": [
+          "gte",
+          "lte"
+        ],
+        "description": "`gte` is at least the value, `lte` is at most the value."
+      },
+      "LabCriterion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "test",
+          "operator",
+          "value"
+        ],
+        "properties": {
+          "test": {
+            "type": "string",
+            "description": "A `code` from `Catalogue.labTests`."
+          },
+          "operator": {
+            "$ref": "#/components/schemas/LabOperator"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "CountRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "uniqueItems": true,
+            "default": [],
+            "description": "Codes from `Catalogue.conditions`. Every listed condition must be present."
+          },
+          "drugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "uniqueItems": true,
+            "default": [],
+            "description": "Codes from `Catalogue.drugs`. Every listed drug must be prescribed."
+          },
+          "lab": {
+            "$ref": "#/components/schemas/LabCriterion"
+          },
+          "age": {
+            "$ref": "#/components/schemas/AgeRange"
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
+          }
+        }
+      },
+      "ResultBase": {
+        "type": "object",
+        "required": [
+          "outcome",
+          "threshold",
+          "queryId",
+          "methodVersion",
+          "computedAt"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "threshold": {
+            "type": "integer",
+            "description": "Smallest cohort the platform will count."
+          },
+          "queryId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{12}$",
+            "description": "Stable identifier for the evaluated question. Safe to quote in a methods section."
+          },
+          "methodVersion": {
+            "type": "string"
+          },
+          "computedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReleasedCount": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResultBase"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "outcome",
+              "count",
+              "rounding",
+              "threshold",
+              "queryId",
+              "methodVersion",
+              "computedAt"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "released"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "People matching the question, rounded to the nearest `rounding`. Always a multiple of `rounding`."
+              },
+              "rounding": {
+                "type": "integer",
+                "description": "Released counts are rounded to the nearest multiple of this number."
+              },
+              "threshold": {
+                "type": "integer"
+              },
+              "queryId": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{12}$"
+              },
+              "methodVersion": {
+                "type": "string"
+              },
+              "computedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "RefusedCount": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResultBase"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "outcome",
+              "rule",
+              "threshold",
+              "queryId",
+              "methodVersion",
+              "computedAt"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "refused"
+              },
+              "rule": {
+                "type": "string",
+                "enum": [
+                  "below_threshold"
+                ],
+                "description": "`below_threshold`: the matching cohort is smaller than the disclosure threshold. The response never reveals whether it is zero or any other value below the threshold."
+              },
+              "threshold": {
+                "type": "integer"
+              },
+              "queryId": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{12}$"
+              },
+              "methodVersion": {
+                "type": "string"
+              },
+              "computedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "CountResult": {
+        "description": "Discriminated by `outcome`: `released` carries a count, `refused` carries the rule that withheld it. A true JSON Schema `discriminator` is deliberately omitted because it makes generated TypeScript intersect the literal `outcome` with the schema name.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ReleasedCount"
+          },
+          {
+            "$ref": "#/components/schemas/RefusedCount"
+          }
+        ]
+      },
+      "ConditionOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DrugOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "LabTestOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "unit",
+          "min",
+          "max",
+          "step",
+          "decimals",
+          "operators"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number"
+          },
+          "decimals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "operators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabOperator"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "SexOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Sex"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Catalogue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conditions",
+          "drugs",
+          "labTests",
+          "sexOptions",
+          "ageBounds",
+          "threshold",
+          "rounding",
+          "methodVersion"
+        ],
+        "properties": {
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConditionOption"
+            }
+          },
+          "drugs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrugOption"
+            }
+          },
+          "labTests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabTestOption"
+            }
+          },
+          "sexOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SexOption"
+            }
+          },
+          "ageBounds": {
+            "$ref": "#/components/schemas/AgeRange"
+          },
+          "threshold": {
+            "type": "integer"
+          },
+          "rounding": {
+            "type": "integer"
+          },
+          "methodVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "QualityMeasure": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "value",
+          "unit"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "%",
+              "days",
+              "records"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "QualitySource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "coverageStart",
+          "coverageEnd",
+          "refreshedAt",
+          "people",
+          "records",
+          "completeness",
+          "measures",
+          "gaps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "coverageStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "coverageEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "refreshedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "people": {
+            "type": "integer",
+            "description": "Distinct people contributing at least one record to this source."
+          },
+          "records": {
+            "type": "integer"
+          },
+          "completeness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "measures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualityMeasure"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "QualityReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "methodVersion",
+          "generatedAt",
+          "sources",
+          "notes"
+        ],
+        "properties": {
+          "methodVersion": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualitySource"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_request",
+                  "service_unavailable"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "message"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
