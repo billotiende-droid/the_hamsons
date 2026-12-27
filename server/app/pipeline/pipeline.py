@@ -63,7 +63,8 @@ def _report(cur, read: dict[str, int]) -> dict:
         if read[name] != kept + sum(rejected.values()):
             raise RuntimeError(f"{name}: not every row is accounted for")
         files[name] = {"read": read[name], "kept": kept, "rejected": rejected, "changed": dict(cur.fetchall())}
-    return {"files": files, "dates_shifted": True, "drug_name_corrections": _drug_name_corrections(cur)}
+    return {"files": files, "dates_shifted": True,
+            "drug_name_corrections": _drug_name_corrections(cur), "unit_mismatches": _unit_mismatches(cur)}
 
 
 def _drug_name_corrections(cur) -> list[dict]:
@@ -80,3 +81,11 @@ def _drug_name_corrections(cur) -> list[dict]:
     return [{"drug": drug, "withheld": True} if any(0 < n < 10 for n in (before, after, abs(after - before)))
             else {"drug": drug, "patients_before": before, "patients_after": after}
             for drug, before, after in cur.fetchall()]
+
+
+def _unit_mismatches(cur) -> list[dict]:
+    cur.execute("""
+        SELECT m.code, m.unit, count(*), m.note FROM observations_checked o
+        JOIN unit_mismatches m ON m.code = o.code AND m.unit = lower(o.unit)
+        WHERE o.reason = 'unit_mismatch' GROUP BY m.code, m.unit, m.note ORDER BY 1, 2""")
+    return [{"code": code, "unit": unit, "rows": rows, "note": note} for code, unit, rows, note in cur.fetchall()]
