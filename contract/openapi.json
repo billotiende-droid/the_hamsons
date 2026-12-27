@@ -1,0 +1,696 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "The Hamsons API",
+    "description": "Counts of synthetic patients. Never returns a patient row or a count under 10.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Get Health",
+        "description": "Say that the API process is running, without checking the database.",
+        "operationId": "get_health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/meta": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Get Meta",
+        "description": "Describe the published dataset and the smallest count the API will give.",
+        "operationId": "get_meta",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No dataset published, or the database can't be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research-question": {
+      "get": {
+        "tags": [
+          "Counts"
+        ],
+        "summary": "Get Research Question",
+        "description": "Answer the research question about metformin, type 2 diabetes and HbA1c.",
+        "operationId": "get_research_question",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchAnswer"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No dataset published, or the database can't be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cohorts/count": {
+      "post": {
+        "tags": [
+          "Counts"
+        ],
+        "summary": "Count Cohort",
+        "description": "Count patients who match every filter sent, or refuse if fewer than 10 do.",
+        "operationId": "count_cohort",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing, wrong or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No dataset published, or the database can't be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get Catalog",
+        "description": "List the diagnoses, drugs and lab tests held by at least 10 patients.",
+        "operationId": "get_catalog",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No dataset published, or the database can't be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/report": {
+      "get": {
+        "tags": [
+          "Quality"
+        ],
+        "summary": "Get Quality Report",
+        "description": "Report how many rows each cleaning rule kept, rejected or changed.",
+        "operationId": "get_quality_report",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityReport"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No dataset published, or the database can't be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/bad-input-tests": {
+      "get": {
+        "tags": [
+          "Quality"
+        ],
+        "summary": "Get Bad Input Tests",
+        "description": "List the bad inputs tried on purpose and how each was handled.",
+        "operationId": "get_bad_input_tests",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BadInputTest"
+                  },
+                  "type": "array",
+                  "title": "Response Get Bad Input Tests"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BadInputTest": {
+        "properties": {
+          "attack": {
+            "type": "string",
+            "title": "Attack"
+          },
+          "response": {
+            "type": "string",
+            "title": "Response"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attack",
+          "response",
+          "passed"
+        ],
+        "title": "BadInputTest"
+      },
+      "Catalog": {
+        "properties": {
+          "diagnoses": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Diagnoses"
+          },
+          "drugs": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Drugs"
+          },
+          "labs": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Labs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "diagnoses",
+          "drugs",
+          "labs"
+        ],
+        "title": "Catalog"
+      },
+      "Choice": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "Choice"
+      },
+      "CohortRequest": {
+        "properties": {
+          "diagnosis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnosis",
+            "description": "SNOMED code"
+          },
+          "drug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drug",
+            "description": "Generic name; also finds combination drugs"
+          },
+          "lab": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab",
+            "description": "LOINC code; needs operator and value"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  ">",
+                  ">=",
+                  "<",
+                  "<="
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator",
+            "description": "Required with lab"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Required with lab; uses the unit shown in the catalog"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CohortRequest"
+      },
+      "CountRefused": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "refused",
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "CountRefused"
+      },
+      "CountReleased": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "patients": {
+            "type": "integer",
+            "minimum": 10.0,
+            "title": "Patients"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "patients"
+        ],
+        "title": "CountReleased"
+      },
+      "CountResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CountReleased"
+          },
+          {
+            "$ref": "#/components/schemas/CountRefused"
+          }
+        ],
+        "title": "CountResult",
+        "description": "A count of 10 or more patients, or a refusal that gives no number.",
+        "discriminator": {
+          "propertyName": "status",
+          "mapping": {
+            "ok": "#/components/schemas/CountReleased",
+            "refused": "#/components/schemas/CountRefused"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "not_found",
+              "validation_error",
+              "internal_error",
+              "no_dataset",
+              "database_unavailable"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorResponse"
+      },
+      "FileReport": {
+        "properties": {
+          "read": {
+            "type": "integer",
+            "title": "Read"
+          },
+          "kept": {
+            "type": "integer",
+            "title": "Kept"
+          },
+          "rejected": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Rejected"
+          },
+          "changed": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "read",
+          "kept",
+          "rejected",
+          "changed"
+        ],
+        "title": "FileReport",
+        "description": "Row counts, not patient counts. `read` equals `kept` plus everything in `rejected`."
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Health"
+      },
+      "Meta": {
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "title": "Api Version"
+          },
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample"
+          },
+          "minimum_count": {
+            "type": "integer",
+            "title": "Minimum Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api_version",
+          "dataset_id",
+          "published_at",
+          "is_sample",
+          "minimum_count"
+        ],
+        "title": "Meta"
+      },
+      "QualityReport": {
+        "properties": {
+          "files": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FileReport"
+            },
+            "propertyNames": {
+              "enum": [
+                "patients",
+                "conditions",
+                "medications",
+                "observations"
+              ]
+            },
+            "type": "object",
+            "title": "Files"
+          },
+          "dates_shifted": {
+            "type": "boolean",
+            "title": "Dates Shifted"
+          },
+          "text_columns_checked_for_leaks": {
+            "type": "integer",
+            "title": "Text Columns Checked For Leaks"
+          },
+          "run_seconds": {
+            "type": "number",
+            "title": "Run Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "dates_shifted",
+          "text_columns_checked_for_leaks",
+          "run_seconds"
+        ],
+        "title": "QualityReport"
+      },
+      "ResearchAnswer": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CountResult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "result"
+        ],
+        "title": "ResearchAnswer"
+      }
+    }
+  }
+}
