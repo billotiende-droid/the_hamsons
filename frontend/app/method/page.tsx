@@ -122,8 +122,11 @@ export default function MethodPage() {
                   from the count for its real ingredient.
                 </li>
                 <li>
-                  Some lab tests arrive in two units with no safe conversion. Only the most common unit is kept, so those
-                  tests have fewer results than the source files.
+                  Kidney filtration results in mL/min are left out. They are not adjusted for body surface area, so they
+                  cannot be mixed with results in mL/min/1.73 m².
+                </li>
+                <li>
+                  If any other lab test arrives in two units with no safe conversion, only the most common unit is kept.
                 </li>
               </ul>
             </article>
