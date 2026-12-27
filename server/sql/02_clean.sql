@@ -107,12 +107,14 @@ SELECT r.*, p.born, p.days,
          WHEN r.number IS NULL AND l.code IS NOT NULL THEN 'result_not_a_number'
          WHEN r.number IN ('NaN', 'Infinity', '-Infinity') THEN 'result_not_a_number'
          WHEN r.number IS NOT NULL AND k.code IS NOT NULL AND r.unit IS NULL THEN 'missing_unit'
+         WHEN r.number IS NOT NULL AND m.code IS NOT NULL THEN 'unit_mismatch'
          WHEN r.number IS NOT NULL AND k.code IS NOT NULL AND r.std IS NULL THEN 'unknown_unit'
          WHEN r.standard_value NOT BETWEEN l.low AND l.high THEN 'implausible_value'
     END AS reason
 FROM converted r CROSS JOIN run_settings s
 LEFT JOIN people p USING (patient_id)
 LEFT JOIN (SELECT DISTINCT code FROM unit_rules) k ON k.code = r.code
+LEFT JOIN unit_mismatches m ON m.code = r.code AND m.unit = lower(r.unit)
 LEFT JOIN plausible l ON l.code = r.code;
 
 INSERT INTO rejects_in SELECT 'observations', row_num, reason FROM observations_checked WHERE reason IS NOT NULL;
