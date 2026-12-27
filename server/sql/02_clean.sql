@@ -41,7 +41,7 @@ WITH both_files AS (
            row_number() OVER (PARTITION BY source, row_hash ORDER BY row_num) > 1 AS is_repeat
     FROM both_files b
 )
-SELECT r.*, p.born, p.days, d.ingredients,
+SELECT r.*, p.born, p.days, d.ingredients, d.uncorrected,
     CASE WHEN r.is_repeat THEN 'repeated_row'
          WHEN r.patient_id IS NULL THEN 'missing_patient_id'
          WHEN p.patient_id IS NULL THEN 'unknown_patient'
@@ -61,7 +61,8 @@ INSERT INTO changes
 SELECT source, rule, count(*) FROM courses_checked CROSS JOIN LATERAL (VALUES
     ('timestamp_cut_to_date', length(happened) > 10),
     ('impossible_stop_date_blanked', stopped IS NOT NULL AND (stop_day IS NULL OR stop_day < day)),
-    ('drug_name_made_generic', array_to_string(ingredients, ' / ') <> description)
+    ('drug_name_made_generic', array_to_string(ingredients, ' / ') <> description),
+    ('drug_name_corrected', ingredients <> uncorrected)
 ) AS checks (rule, applies) WHERE reason IS NULL AND applies GROUP BY 1, 2;
 
 INSERT INTO clinical_next.conditions
