@@ -41,9 +41,9 @@ the run and nothing is published. The idea comes from tools that block code cont
 - Not true anonymity: someone who knows a person's diagnoses and dates might still recognise them.
 - The leak check looks for exact text of six characters or more. A misspelt name, a first name alone or a very short
   full name would pass.
-- Drug names use text rules and a short brand list, not the full RxNorm database. On the full dataset some come out
-  wrong. For example, 16 patients on "Abuse-Deterrent" oxycodone and 34 on "Acetaminophen/Hydrocodone" are missed when
-  filtering by oxycodone or hydrocodone. `tests/test_known_rule_faults.py` lists the known cases.
+- Drug names use text rules, a short brand list and seven corrections found on the full dataset, not the full RxNorm
+  database. The corrections added 16 patients to oxycodone and 34 to hydrocodone. Two rare brands, Estrostep Fe and
+  Pulmozyme, are still listed by brand; each has fewer than 10 patients, so neither is offered as a choice.
 - Kidney filtration rate (LOINC 33914-3) arrives in two units with no conversion rule, so 14,640 results in the less
   common one are removed.
 - Near-duplicate rows that differ in any field are kept.
