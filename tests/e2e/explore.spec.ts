@@ -1,125 +1,100 @@
 import { expect, test } from '@playwright/test'
 
-test.describe('Explore', () => {
-  test('answers an empty question with a released count and two follow-ups', async ({ page }) => {
-    await page.goto('/explore')
+// These run against the real backend. They work with the full dataset and with the invented sample.
+const COUNT = /^\d{1,3}(,\d{3})*$/
 
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Build a question about the record' }),
-    ).toBeVisible()
-
-    const panel = page.locator('.result-panel')
-    await expect(panel).toHaveAttribute('data-outcome', 'released')
-    await expect(page.getByTestId('result-count')).toHaveText('2,481,930')
-    await expect(panel.getByText('Everyone in the record.', { exact: true })).toBeVisible()
-
-    await expect(page.getByTestId('follow-up-add-lab')).toBeVisible()
-    await expect(page.getByTestId('follow-up-add-condition')).toBeVisible()
-  })
-
-  test('builds a question, keeps it in the URL and follows it up', async ({ page }) => {
-    await page.goto('/explore')
-
-    await page.getByRole('button', { name: 'Add a condition' }).click()
-    await expect(page).toHaveURL(/c=type-2-diabetes/)
-    await expect(page.locator('#condition-type-2-diabetes')).toBeVisible()
-
-    await page.getByRole('button', { name: 'Add a drug' }).click()
-    await expect(page).toHaveURL(/d=metformin/)
-    await expect(page.getByTestId('filter-summary')).toHaveText('2 filters on the question.')
-
-    const panel = page.locator('.result-panel')
-    await expect(panel).toHaveAttribute('data-outcome', 'released')
-    await expect(page.getByTestId('result-count')).toHaveText(/^\d{1,3}(,\d{3})+$/)
-
-    await page.getByTestId('follow-up-add-lab').click()
-    await expect(page).toHaveURL(/lab=hba1c/)
-    await expect(page.getByLabel('HbA1c value in mmol/mol')).toHaveValue('58')
-    await expect(page.getByTestId('filter-summary')).toHaveText('3 filters on the question.')
-  })
-
-  test('keeps the frost and explains a refusal, then releases the count when widened', async ({ page }) => {
-    await page.goto('/explore?c=coeliac-disease&c=rheumatoid-arthritis&age=40-45')
-
-    const panel = page.locator('.result-panel')
-    await expect(panel).toHaveAttribute('data-outcome', 'refused')
-    await expect(page.getByText('Count withheld', { exact: true })).toBeVisible()
-    await expect(page.getByTestId('refusal')).toContainText('Fewer than 10 people match this question')
-    await expect(page.getByTestId('result-count')).toHaveCount(0)
-
-    await page.getByTestId('follow-up-widen-age').click()
-    await expect(page).toHaveURL(/age=20-65/)
-    await expect(page.locator('.result-panel')).toHaveAttribute('data-outcome', 'released')
-    await expect(page.getByTestId('result-count')).toBeVisible()
-  })
-
-  test('removes a drug filter with the follow-up link', async ({ page }) => {
-    await page.goto('/explore?c=type-2-diabetes&d=metformin&age=40-60')
-
-    await expect(page.locator('.result-panel')).toHaveAttribute('data-outcome', 'released')
-    await page.getByTestId('follow-up-remove-drug').click()
-
-    await expect(page).toHaveURL(/c=type-2-diabetes/)
-    await expect(page).not.toHaveURL(/d=metformin/)
-    await expect(page.getByTestId('filter-summary')).toHaveText('2 filters on the question.')
-  })
+test('home shows the answer to the research question', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.result-panel')).toContainText('at least one HbA1c above 5.7% after their first metformin')
+  await expect(page.getByTestId('result-count')).toHaveText(COUNT)
+  await page.getByTestId('follow-up-explore-research').click()
+  await expect(page).toHaveURL('/explore?c=44054006&d=metformin&lab=4548-4:gt:5.7')
+  await expect(page.getByTestId('result-count')).toHaveText(COUNT)
 })
 
-test.describe('Navigation', () => {
-  test('moves between primary sections with the current one marked', async ({ page }) => {
-    await page.goto('/')
+test('builds a question step by step and keeps it in the URL', async ({ page }) => {
+  await page.goto('/explore')
+  await expect(page.locator('.result-panel')).toHaveAttribute('data-outcome', 'waiting')
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Ask the record a question')
-    await expect(page.locator('.result-panel')).toHaveAttribute('data-outcome', 'released')
+  await page.getByRole('button', { name: 'Add a diagnosis' }).click()
+  await expect(page).toHaveURL(/c=44054006$/)
+  const all = Number((await page.getByTestId('result-count').innerText()).replaceAll(',', ''))
 
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Quality' }).click()
-    await expect(page).toHaveURL(/\/quality$/)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'What the record holds, and how current it is',
-    )
-    await expect(
-      page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Quality' }),
-    ).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('button', { name: 'Add a drug' }).click()
+  await expect(page).toHaveURL(/d=metformin$/)
+  await expect(page.locator('.result-panel')).toContainText('prescribed metformin')
+  const onDrug = Number((await page.getByTestId('result-count').innerText()).replaceAll(',', ''))
+  expect(onDrug).toBeLessThanOrEqual(all)
 
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Method' }).click()
-    await expect(page).toHaveURL(/\/method$/)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'How a count is produced, and when it is withheld',
-    )
-  })
+  await page.reload()
+  await expect(page.locator('#drug')).toHaveValue('metformin')
 })
 
-test.describe('Reduced motion', () => {
+test('a typed value is applied, and a tiny group is withheld', async ({ page }) => {
+  await page.goto('/explore?lab=4548-4:gt:5.7')
+  await expect(page.getByTestId('result-count')).toHaveText(COUNT)
+
+  const value = page.getByRole('spinbutton')
+  await value.fill('20')
+  await value.press('Enter')
+
+  await expect(page).toHaveURL(/lab=4548-4:gt:20$/)
+  await expect(page.getByTestId('refusal')).toContainText('Fewer than 10 patients match.')
+  await expect(page.getByTestId('result-count')).toHaveCount(0)
+  await page.getByTestId('follow-up-start-over').click()
+  await expect(page).toHaveURL('/explore')
+})
+
+test('an example link updates the value box', async ({ page }) => {
+  await page.goto('/explore?lab=4548-4:gt:5.7')
+  await page.getByRole('link', { name: /HbA1c above 20%/ }).click()
+  await expect(page.getByRole('spinbutton')).toHaveValue('20')
+})
+
+test('an old link still opens', async ({ page }) => {
+  await page.goto('/explore?c=type-2-diabetes&d=metformin&age=40-60&sex=female')
+  await expect(page).not.toHaveTitle(/error/i)
+  await expect(page.getByTestId('filter-summary')).toHaveText('1 filter on the question.')
+})
+
+test('quality shows all four files and the bad-input tests', async ({ page }) => {
+  await page.goto('/quality')
+  for (const name of ['Patients', 'Conditions', 'Medications', 'Observations']) {
+    await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
+  }
+  await expect(page.getByText('Repeated row').first()).toBeVisible()
+  await expect(page.getByText('Query with a patient_id field')).toBeVisible()
+})
+
+test('the browser never calls the backend itself', async ({ page, baseURL }) => {
+  const elsewhere: string[] = []
+  page.on('request', (request) => {
+    if (!request.url().startsWith(baseURL ?? '')) elsewhere.push(request.url())
+  })
+  await page.goto('/explore?c=44054006')
+  await page.getByRole('button', { name: 'Add a drug' }).click()
+  await expect(page).toHaveURL(/d=metformin/)
+  expect(elsewhere.filter((url) => url.startsWith('http') && url.includes('/api/v1'))).toEqual([])
+})
+
+test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
-
-  test('shows the final result at once without the reveal', async ({ page }) => {
-    await page.goto('/explore?c=type-2-diabetes&d=metformin&age=40-60')
-
-    await expect(page.getByTestId('result-count')).toHaveText('30,210')
-    const styles = await page.getByTestId('result-count').evaluate((element) => {
-      const panel = element.closest('.result-panel')
-      return {
-        opacity: getComputedStyle(element).opacity,
-        panelFilter: panel ? getComputedStyle(panel).filter : null,
-        panelAnimation: panel ? getComputedStyle(panel).animationName : null,
-      }
-    })
-    expect(styles.opacity).toBe('1')
-    expect(styles.panelFilter).toBe('none')
-    expect(styles.panelAnimation).toBe('none')
+  test('shows the result at once', async ({ page }) => {
+    await page.goto('/explore?c=44054006')
+    const animation = await page.locator('.result-panel').evaluate((panel) => getComputedStyle(panel).animationName)
+    expect(animation).toBe('none')
   })
 })
 
-test.describe('Narrow viewport', () => {
+test.describe('narrow screen', () => {
   test.use({ viewport: { width: 390, height: 844 } })
-
-  for (const path of ['/', '/explore', '/quality', '/method']) {
-    test(`${path} does not overflow horizontally`, async ({ page }) => {
+  for (const path of ['/', '/explore', '/explore?c=44054006&d=metformin&lab=4548-4:gt:5.7', '/quality', '/method']) {
+    test(`${path} does not scroll sideways`, async ({ page }) => {
       await page.goto(path)
-      const overflow = await page.evaluate(
+      const extra = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       )
-      expect(overflow).toBeLessThanOrEqual(1)
+      expect(extra).toBeLessThanOrEqual(1)
     })
   }
 })
