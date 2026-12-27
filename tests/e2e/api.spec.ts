@@ -5,7 +5,7 @@ test.describe('Clinical data API', () => {
     const catalogue = await request.get('/api/v1/catalogue')
     expect(catalogue.status()).toBe(200)
     const catalogueBody = await catalogue.json()
-    expect(catalogueBody.threshold).toBe(8)
+    expect(catalogueBody.threshold).toBe(10)
     expect(catalogueBody.rounding).toBe(5)
     expect(catalogueBody.labTests.length).toBeGreaterThan(0)
 
@@ -30,7 +30,7 @@ test.describe('Clinical data API', () => {
     expect(body.outcome).toBe('released')
     expect(body.count % 5).toBe(0)
     expect(body.rounding).toBe(5)
-    expect(body.threshold).toBe(8)
+    expect(body.threshold).toBe(10)
     expect(body.queryId).toMatch(/^[a-f0-9]{12}$/)
   })
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { evaluateCohort } from '@/lib/server/cohort'
 import { countCohort, queryIdFor } from '@/lib/server/counts'
 import { InvalidRequestError } from '@/lib/server/validation'
 
@@ -10,7 +11,7 @@ describe('countCohort', () => {
 
     expect(result.count % result.rounding).toBe(0)
     expect(result.rounding).toBe(5)
-    expect(result.threshold).toBe(8)
+    expect(result.threshold).toBe(10)
     expect(result.methodVersion).toBe('2.3')
     expect(result.queryId).toMatch(/^[a-f0-9]{12}$/)
     expect(Number.isNaN(Date.parse(result.computedAt))).toBe(false)
@@ -28,7 +29,26 @@ describe('countCohort', () => {
     expect(result).not.toHaveProperty('rounding')
     if (result.outcome !== 'refused') return
     expect(result.rule).toBe('below_threshold')
-    expect(result.threshold).toBe(8)
+    expect(result.threshold).toBe(10)
+  })
+
+  it('refuses a cohort of eight or nine and releases one of ten', () => {
+    const age = { min: 40, max: 60 }
+    const belowTen = { conditions: ['asthma', 'chronic-kidney-disease'], drugs: ['warfarin'], age, sex: 'any' as const }
+    const atLeastTen = {
+      conditions: ['chronic-kidney-disease', 'type-2-diabetes'],
+      drugs: ['warfarin'],
+      age,
+      sex: 'any' as const,
+    }
+
+    const belowTenRaw = evaluateCohort(belowTen).raw
+    expect(belowTenRaw).toBeGreaterThanOrEqual(8)
+    expect(belowTenRaw).toBeLessThan(10)
+    expect(countCohort(belowTen).outcome).toBe('refused')
+
+    expect(evaluateCohort(atLeastTen).raw).toBeGreaterThanOrEqual(10)
+    expect(countCohort(atLeastTen)).toMatchObject({ outcome: 'released', count: 10 })
   })
 
   it('gives the same query id regardless of filter order', () => {

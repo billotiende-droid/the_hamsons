@@ -51,13 +51,13 @@ describe('refusalCopy', () => {
     const copy = refusalCopy({
       outcome: 'refused',
       rule: 'below_threshold',
-      threshold: 8,
+      threshold: 10,
       queryId: 'abcdef012345',
       methodVersion: '2.3',
       computedAt: '2026-12-27T10:00:00.000Z',
     })
     expect(copy.lead).toBe('Count withheld')
-    expect(copy.body).toContain('Fewer than 8 people match this question')
+    expect(copy.body).toContain('Fewer than 10 people match this question')
     expect(copy.body).toContain('could identify someone')
     expect(copy.hint).toContain('Broaden the question')
   })

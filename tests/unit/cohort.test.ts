@@ -47,7 +47,7 @@ describe('evaluateCohort', () => {
       }),
     )
     expect(evaluation.raw).toBeGreaterThan(0)
-    expect(evaluation.raw).toBeLessThan(8)
+    expect(evaluation.raw).toBeLessThan(10)
     expect(evaluation.released).toBe(false)
   })
 

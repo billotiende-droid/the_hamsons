@@ -27,7 +27,7 @@ function released(count: number): ReleasedCount {
     outcome: 'released',
     count,
     rounding: 5,
-    threshold: 8,
+    threshold: 10,
     queryId: 'abcdef012345',
     methodVersion: '2.3',
     computedAt: '2026-12-27T10:00:00.000Z',
@@ -37,7 +37,7 @@ function released(count: number): ReleasedCount {
 const refused: RefusedCount = {
   outcome: 'refused',
   rule: 'below_threshold',
-  threshold: 8,
+  threshold: 10,
   queryId: 'abcdef012345',
   methodVersion: '2.3',
   computedAt: '2026-12-27T10:00:00.000Z',
@@ -63,7 +63,7 @@ describe('ResultPanel', () => {
     expect(
       screen.getByText('People aged 40 to 60 with type 2 diabetes, prescribed metformin.'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Rounded to the nearest 5. Counts below 8 are withheld.')).toBeInTheDocument()
+    expect(screen.getByText('Rounded to the nearest 5. Counts below 10 are withheld.')).toBeInTheDocument()
 
     const links = screen.getAllByRole('link')
     expect(links).toHaveLength(2)
@@ -91,7 +91,7 @@ describe('ResultPanel', () => {
     expect(container.querySelector('.specimen')).toHaveAttribute('data-state', 'refused')
     expect(screen.getByText('Withheld')).toBeInTheDocument()
     expect(screen.getByText('Count withheld')).toBeInTheDocument()
-    expect(screen.getByTestId('refusal')).toHaveTextContent('Fewer than 8 people match this question')
+    expect(screen.getByTestId('refusal')).toHaveTextContent('Fewer than 10 people match this question')
     expect(screen.queryByTestId('result-count')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Widen the age range/ })).toHaveAttribute(
       'href',

@@ -18,7 +18,7 @@ describe('route handlers implement the contract', () => {
     const response = await getCatalogue()
     expect(response.status).toBe(200)
     const body = await response.json()
-    expect(body.threshold).toBe(8)
+    expect(body.threshold).toBe(10)
     expect(body.rounding).toBe(5)
     expect(body.conditions.map((condition: { code: string }) => condition.code)).toContain('type-2-diabetes')
   })
@@ -45,7 +45,7 @@ describe('route handlers implement the contract', () => {
     const body = await response.json()
     expect(body.outcome).toBe('released')
     expect(body.count % 5).toBe(0)
-    expect(body.threshold).toBe(8)
+    expect(body.threshold).toBe(10)
   })
 
   it('POST /api/v1/counts refuses a small cohort with HTTP 200 and no count', async () => {

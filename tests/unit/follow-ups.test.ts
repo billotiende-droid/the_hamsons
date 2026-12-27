@@ -12,7 +12,7 @@ function released(count = 1000): ReleasedCount {
     outcome: 'released',
     count,
     rounding: 5,
-    threshold: 8,
+    threshold: 10,
     queryId: 'abcdef012345',
     methodVersion: '2.3',
     computedAt: '2026-12-27T10:00:00.000Z',
@@ -23,7 +23,7 @@ function refused(): RefusedCount {
   return {
     outcome: 'refused',
     rule: 'below_threshold',
-    threshold: 8,
+    threshold: 10,
     queryId: 'abcdef012345',
     methodVersion: '2.3',
     computedAt: '2026-12-27T10:00:00.000Z',

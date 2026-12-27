@@ -27,7 +27,7 @@ describe('createApiClient', () => {
     const refused: RefusedCount = {
       outcome: 'refused',
       rule: 'below_threshold',
-      threshold: 8,
+      threshold: 10,
       queryId: 'abcdef012345',
       methodVersion: '2.3',
       computedAt: '2026-12-27T10:00:00.000Z',
@@ -53,7 +53,7 @@ describe('createApiClient', () => {
         labTests: [],
         sexOptions: [],
         ageBounds: { min: 0, max: 110 },
-        threshold: 8,
+        threshold: 10,
         rounding: 5,
         methodVersion: '2.3',
       }),
@@ -62,7 +62,7 @@ describe('createApiClient', () => {
 
     const catalogue = await client.getCatalogue()
 
-    expect(catalogue.threshold).toBe(8)
+    expect(catalogue.threshold).toBe(10)
     expect(fetchImpl.mock.calls[0]?.[0]).toBe('https://api.example.test/v1/catalogue')
   })
 

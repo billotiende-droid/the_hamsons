@@ -44,7 +44,7 @@ test.describe('Explore', () => {
     const panel = page.locator('.result-panel')
     await expect(panel).toHaveAttribute('data-outcome', 'refused')
     await expect(page.getByText('Count withheld', { exact: true })).toBeVisible()
-    await expect(page.getByTestId('refusal')).toContainText('Fewer than 8 people match this question')
+    await expect(page.getByTestId('refusal')).toContainText('Fewer than 10 people match this question')
     await expect(page.getByTestId('result-count')).toHaveCount(0)
 
     await page.getByTestId('follow-up-widen-age').click()
