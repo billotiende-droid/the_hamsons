@@ -4,15 +4,18 @@
  */
 
 export interface paths {
-    "/catalogue": {
+    "/api/v1/health": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List the filter vocabulary accepted by /counts */
-        get: operations["getCatalogue"];
+        /**
+         * Get Health
+         * @description Say that the API process is running, without checking the database.
+         */
+        get: operations["get_health"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21,7 +24,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/counts": {
+    "/api/v1/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Meta
+         * @description Describe the published dataset and the smallest count the API will give.
+         */
+        get: operations["get_meta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Research Question
+         * @description Answer the research question about metformin, type 2 diabetes and HbA1c.
+         */
+        get: operations["get_research_question"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/count": {
         parameters: {
             query?: never;
             header?: never;
@@ -31,25 +74,68 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Count the people who match a question
-         * @description Filters combine with AND: a person must match every supplied condition, drug, laboratory criterion, age range and sex category. A response is always one of two outcomes. `released` carries a count rounded to the nearest `rounding` people. `refused` carries no count at all: the matching cohort is smaller than `threshold`, so releasing a number could identify someone. A refusal is a policy outcome, not an error, and is returned with HTTP 200.
+         * Count Cohort
+         * @description Count patients who match every filter sent, or refuse if fewer than 10 do.
          */
-        post: operations["requestCount"];
+        post: operations["count_cohort"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/quality": {
+    "/api/v1/catalog": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Report freshness, completeness and gaps for each source */
-        get: operations["getQuality"];
+        /**
+         * Get Catalog
+         * @description List the diagnoses, drugs and lab tests held by at least 10 patients.
+         */
+        get: operations["get_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quality Report
+         * @description Report how many rows each cleaning rule kept, rejected or changed.
+         */
+        get: operations["get_quality_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/bad-input-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bad Input Tests
+         * @description List the bad inputs tried on purpose and how each was handled.
+         */
+        get: operations["get_bad_input_tests"];
         put?: never;
         post?: never;
         delete?: never;
@@ -62,175 +148,157 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * @default any
-         * @enum {string}
-         */
-        Sex: "any" | "female" | "male";
-        AgeRange: {
-            min: number;
-            max: number;
+        /** BadInputTest */
+        BadInputTest: {
+            /** Attack */
+            attack: string;
+            /** Response */
+            response: string;
+            /** Passed */
+            passed: boolean;
         };
-        /**
-         * @description `gte` is at least the value, `lte` is at most the value.
-         * @enum {string}
-         */
-        LabOperator: "gte" | "lte";
-        LabCriterion: {
-            /** @description A `code` from `Catalogue.labTests`. */
-            test: string;
-            operator: components["schemas"]["LabOperator"];
-            value: number;
+        /** Catalog */
+        Catalog: {
+            /** Diagnoses */
+            diagnoses: components["schemas"]["Choice"][];
+            /** Drugs */
+            drugs: components["schemas"]["Choice"][];
+            /** Labs */
+            labs: components["schemas"]["Choice"][];
         };
-        CountRequest: {
+        /** Choice */
+        Choice: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /** CohortRequest */
+        CohortRequest: {
             /**
-             * @description Codes from `Catalogue.conditions`. Every listed condition must be present.
-             * @default []
+             * Diagnosis
+             * @description SNOMED code
              */
-            conditions: string[];
+            diagnosis?: string | null;
             /**
-             * @description Codes from `Catalogue.drugs`. Every listed drug must be prescribed.
-             * @default []
+             * Drug
+             * @description Generic name; also finds combination drugs
              */
-            drugs: string[];
-            lab?: components["schemas"]["LabCriterion"];
-            age?: components["schemas"]["AgeRange"];
-            sex?: components["schemas"]["Sex"];
-        };
-        ResultBase: {
-            outcome: string;
-            /** @description Smallest cohort the platform will count. */
-            threshold: number;
-            /** @description Stable identifier for the evaluated question. Safe to quote in a methods section. */
-            queryId: string;
-            methodVersion: string;
-            /** Format: date-time */
-            computedAt: string;
-        };
-        ReleasedCount: components["schemas"]["ResultBase"] & {
-            /** @constant */
-            outcome: "released";
-            /** @description People matching the question, rounded to the nearest `rounding`. Always a multiple of `rounding`. */
-            count: number;
-            /** @description Released counts are rounded to the nearest multiple of this number. */
-            rounding: number;
-            threshold: number;
-            queryId: string;
-            methodVersion: string;
-            /** Format: date-time */
-            computedAt: string;
-        };
-        RefusedCount: components["schemas"]["ResultBase"] & {
-            /** @constant */
-            outcome: "refused";
+            drug?: string | null;
             /**
-             * @description `below_threshold`: the matching cohort is smaller than the disclosure threshold. The response never reveals whether it is zero or any other value below the threshold.
+             * Lab
+             * @description LOINC code; needs operator and value
+             */
+            lab?: string | null;
+            /**
+             * Operator
+             * @description Required with lab
+             */
+            operator?: (">" | ">=" | "<" | "<=") | null;
+            /**
+             * Value
+             * @description Required with lab; uses the unit shown in the catalog
+             */
+            value?: number | null;
+        };
+        /** CountRefused */
+        CountRefused: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            rule: "below_threshold";
-            threshold: number;
-            queryId: string;
-            methodVersion: string;
-            /** Format: date-time */
-            computedAt: string;
+            status: "refused";
+            /** Reason */
+            reason: string;
         };
-        /** @description Discriminated by `outcome`: `released` carries a count, `refused` carries the rule that withheld it. A true JSON Schema `discriminator` is deliberately omitted because it makes generated TypeScript intersect the literal `outcome` with the schema name. */
-        CountResult: components["schemas"]["ReleasedCount"] | components["schemas"]["RefusedCount"];
-        ConditionOption: {
-            code: string;
-            name: string;
+        /** CountReleased */
+        CountReleased: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "ok";
+            /** Patients */
+            patients: number;
         };
-        DrugOption: {
-            code: string;
-            name: string;
+        /**
+         * CountResult
+         * @description A count of 10 or more patients, or a refusal that gives no number.
+         */
+        CountResult: components["schemas"]["CountReleased"] | components["schemas"]["CountRefused"];
+        /** ErrorResponse */
+        ErrorResponse: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "not_found" | "validation_error" | "internal_error" | "no_dataset" | "database_unavailable";
+            /** Message */
+            message: string;
         };
-        LabTestOption: {
-            code: string;
-            name: string;
-            unit: string;
-            min: number;
-            max: number;
-            step: number;
-            decimals: number;
-            operators: components["schemas"]["LabOperator"][];
+        /**
+         * FileReport
+         * @description Row counts, not patient counts. `read` equals `kept` plus everything in `rejected`.
+         */
+        FileReport: {
+            /** Read */
+            read: number;
+            /** Kept */
+            kept: number;
+            /** Rejected */
+            rejected: {
+                [key: string]: number;
+            };
+            /** Changed */
+            changed: {
+                [key: string]: number;
+            };
         };
-        SexOption: {
-            code: components["schemas"]["Sex"];
-            name: string;
+        /** Health */
+        Health: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "ok";
         };
-        Catalogue: {
-            conditions: components["schemas"]["ConditionOption"][];
-            drugs: components["schemas"]["DrugOption"][];
-            labTests: components["schemas"]["LabTestOption"][];
-            sexOptions: components["schemas"]["SexOption"][];
-            ageBounds: components["schemas"]["AgeRange"];
-            threshold: number;
-            rounding: number;
-            methodVersion: string;
+        /** Meta */
+        Meta: {
+            /** Api Version */
+            api_version: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Is Sample */
+            is_sample: boolean;
+            /** Minimum Count */
+            minimum_count: number;
         };
-        QualityMeasure: {
-            label: string;
-            value: number;
-            /** @enum {string} */
-            unit: "%" | "days" | "records";
-            note?: string;
-        };
-        QualitySource: {
-            id: string;
-            name: string;
-            description: string;
-            /** Format: date */
-            coverageStart: string;
-            /** Format: date */
-            coverageEnd: string;
-            /** Format: date-time */
-            refreshedAt: string;
-            /** @description Distinct people contributing at least one record to this source. */
-            people: number;
-            records: number;
-            completeness: number;
-            measures: components["schemas"]["QualityMeasure"][];
-            gaps: string[];
-        };
+        /** QualityReport */
         QualityReport: {
-            methodVersion: string;
-            /** Format: date-time */
-            generatedAt: string;
-            sources: components["schemas"]["QualitySource"][];
-            notes: string[];
+            /** Files */
+            files: {
+                [key: string]: components["schemas"]["FileReport"];
+            };
+            /** Dates Shifted */
+            dates_shifted: boolean;
+            /** Text Columns Checked For Leaks */
+            text_columns_checked_for_leaks: number;
+            /** Run Seconds */
+            run_seconds: number;
         };
-        Error: {
-            error: {
-                /** @enum {string} */
-                code: "invalid_request" | "service_unavailable";
-                message: string;
-                issues?: {
-                    path: string;
-                    message: string;
-                }[];
-            };
-        };
-    };
-    responses: {
-        /** @description The request body does not match the contract. */
-        InvalidRequest: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description The counting service is unavailable. No partial or cached count is returned. */
-        ServiceUnavailable: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
+        /** ResearchAnswer */
+        ResearchAnswer: {
+            /** Question */
+            question: string;
+            result: components["schemas"]["CountResult"];
         };
     };
+    responses: never;
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -238,7 +306,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getCatalogue: {
+    get_health: {
         parameters: {
             query?: never;
             header?: never;
@@ -247,19 +315,103 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Conditions, drugs, laboratory tests, sex categories and the disclosure parameters in force. */
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Catalogue"];
+                    "application/json": components["schemas"]["Health"];
                 };
             };
-            503: components["responses"]["ServiceUnavailable"];
+            /** @description Unexpected failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
-    requestCount: {
+    get_meta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meta"];
+                };
+            };
+            /** @description Unexpected failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No dataset published, or the database can't be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_research_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchAnswer"];
+                };
+            };
+            /** @description Unexpected failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No dataset published, or the database can't be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    count_cohort: {
         parameters: {
             query?: never;
             header?: never;
@@ -268,11 +420,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CountRequest"];
+                "application/json": components["schemas"]["CohortRequest"];
             };
         };
         responses: {
-            /** @description The question was evaluated. `released` carries a count; `refused` explains why no count is released. */
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -281,11 +433,36 @@ export interface operations {
                     "application/json": components["schemas"]["CountResult"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
-            503: components["responses"]["ServiceUnavailable"];
+            /** @description Missing, wrong or unknown field */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No dataset published, or the database can't be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
-    getQuality: {
+    get_catalog: {
         parameters: {
             query?: never;
             header?: never;
@@ -294,7 +471,45 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Quality report for every source that feeds the record. */
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
+                };
+            };
+            /** @description Unexpected failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No dataset published, or the database can't be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quality_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -303,7 +518,62 @@ export interface operations {
                     "application/json": components["schemas"]["QualityReport"];
                 };
             };
-            503: components["responses"]["ServiceUnavailable"];
+            /** @description Unexpected failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No dataset published, or the database can't be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_bad_input_tests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadInputTest"][];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
 }

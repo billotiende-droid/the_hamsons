@@ -1,81 +1,82 @@
-import type { ApiError, Catalogue, CountRequest, CountResult, QualityReport } from './types'
+import type {
+  BadInputTest,
+  Catalog,
+  CohortRequest,
+  CountResult,
+  ErrorCode,
+  Meta,
+  QualityReport,
+  ResearchAnswer,
+} from './types'
+
+/** `unreachable` is ours: the backend gave no answer, or one that isn't in the contract. */
+export type ProblemCode = ErrorCode | 'unreachable'
 
 export class ApiRequestError extends Error {
-  readonly status: number
-  readonly code: string
-  readonly issues: ApiError['error']['issues']
-
-  constructor(status: number, code: string, message: string, issues?: ApiError['error']['issues']) {
+  constructor(
+    readonly status: number,
+    readonly code: ProblemCode,
+    message: string,
+  ) {
     super(message)
     this.name = 'ApiRequestError'
-    this.status = status
-    this.code = code
-    this.issues = issues
   }
 }
 
 export interface ApiClient {
-  getCatalogue(): Promise<Catalogue>
-  requestCount(request: CountRequest): Promise<CountResult>
-  getQuality(): Promise<QualityReport>
+  getMeta(): Promise<Meta>
+  getCatalog(): Promise<Catalog>
+  getResearchQuestion(): Promise<ResearchAnswer>
+  countCohort(request: CohortRequest): Promise<CountResult>
+  getQualityReport(): Promise<QualityReport>
+  /** Null when the bad-input tests have not been run. */
+  getBadInputTests(): Promise<BadInputTest[] | null>
 }
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
-function isErrorBody(value: unknown): value is ApiError {
-  return typeof value === 'object' && value !== null && 'error' in value
+const TIMEOUT_MS = 10_000
+
+function isErrorBody(value: unknown): value is { code: ErrorCode; message: string } {
+  return typeof value === 'object' && value !== null && 'code' in value && 'message' in value
 }
 
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json()
-  } catch {
-    return null
-  }
-}
-
-/**
- * Typed client for the clinical data API. Used by the server-side data access
- * layer when `API_BASE_URL` points at the real backend, and by the contract
- * tests against the local route handlers.
- */
 export function createApiClient(baseUrl: string, fetchImpl: FetchLike = fetch): ApiClient {
-  const root = baseUrl.replace(/\/+$/, '')
+  const root = `${baseUrl.replace(/\/+$/, '')}/api/v1`
 
-  async function fail(response: Response): Promise<never> {
-    const body = await readJson(response)
-    if (isErrorBody(body)) {
-      throw new ApiRequestError(
-        response.status,
-        body.error.code,
-        body.error.message,
-        body.error.issues,
-      )
+  async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
+    let response: Response
+    try {
+      response = await fetchImpl(`${root}${path}`, {
+        ...init,
+        headers: { accept: 'application/json', ...init.headers },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      })
+    } catch {
+      throw new ApiRequestError(0, 'unreachable', 'The backend did not answer.')
     }
-    throw new ApiRequestError(response.status, 'service_unavailable', `Request failed with status ${response.status}.`)
-  }
-
-  async function get<T>(path: string): Promise<T> {
-    const response = await fetchImpl(`${root}${path}`, {
-      headers: { accept: 'application/json' },
-      cache: 'no-store',
-    })
-    if (!response.ok) return fail(response)
-    return (await response.json()) as T
+    const body: unknown = await response.json().catch(() => null)
+    if (response.ok && body !== null) return body as T
+    if (isErrorBody(body)) throw new ApiRequestError(response.status, body.code, body.message)
+    throw new ApiRequestError(response.status, 'unreachable', `Unexpected answer with status ${response.status}.`)
   }
 
   return {
-    getCatalogue: () => get<Catalogue>('/catalogue'),
-    getQuality: () => get<QualityReport>('/quality'),
-    async requestCount(request: CountRequest): Promise<CountResult> {
-      const response = await fetchImpl(`${root}/counts`, {
+    getMeta: () => send('/meta'),
+    getCatalog: () => send('/catalog'),
+    getResearchQuestion: () => send('/research-question'),
+    countCohort: (request) =>
+      send('/cohorts/count', {
         method: 'POST',
-        headers: { accept: 'application/json', 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json' },
         body: JSON.stringify(request),
-        cache: 'no-store',
-      })
-      if (!response.ok) return fail(response)
-      return (await response.json()) as CountResult
-    },
+      }),
+    getQualityReport: () => send('/quality/report'),
+    getBadInputTests: () =>
+      send<BadInputTest[]>('/quality/bad-input-tests').catch((error: unknown) => {
+        if (error instanceof ApiRequestError && error.code === 'not_found') return null
+        throw error
+      }),
   }
 }

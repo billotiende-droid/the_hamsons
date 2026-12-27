@@ -1,101 +1,50 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiRequestError, createApiClient } from '@/lib/api/client'
-import type { CountRequest, RefusedCount } from '@/lib/api/types'
+import { createApiClient } from '@/lib/api/client'
+import type { CohortRequest } from '@/lib/api/types'
 
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  })
-}
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+const REQUEST: CohortRequest = { diagnosis: '44054006', drug: null, lab: null, operator: null, value: null }
 
-type FetchImpl = (input: string, init?: RequestInit) => Promise<Response>
-
-function mockFetch(respond: () => Response) {
-  return vi.fn<FetchImpl>(async () => respond())
-}
-
-const REQUEST: CountRequest = {
-  conditions: ['coeliac-disease', 'rheumatoid-arthritis'],
-  drugs: [],
-  age: { min: 40, max: 50 },
-  sex: 'any',
+function setUp(respond: () => Response | Promise<Response>) {
+  const fetchImpl = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => respond())
+  return { fetchImpl, api: createApiClient('https://api.example.test/', fetchImpl) }
 }
 
 describe('createApiClient', () => {
-  it('posts the question to /counts and returns the outcome', async () => {
-    const refused: RefusedCount = {
-      outcome: 'refused',
-      rule: 'below_threshold',
-      threshold: 10,
-      queryId: 'abcdef012345',
-      methodVersion: '2.3',
-      computedAt: '2026-12-27T10:00:00.000Z',
-    }
-    const fetchImpl = mockFetch(() => jsonResponse(refused))
-    const client = createApiClient('https://api.example.test/v1/', fetchImpl)
+  it('posts a question and returns the answer', async () => {
+    const { api, fetchImpl } = setUp(() => json({ status: 'ok', patients: 152 }))
 
-    const result = await client.requestCount(REQUEST)
+    expect(await api.countCohort(REQUEST)).toEqual({ status: 'ok', patients: 152 })
 
-    expect(result).toEqual(refused)
-    expect(fetchImpl).toHaveBeenCalledTimes(1)
     const [url, init] = fetchImpl.mock.calls[0] ?? []
-    expect(url).toBe('https://api.example.test/v1/counts')
-    expect(init?.method).toBe('POST')
+    expect(url).toBe('https://api.example.test/api/v1/cohorts/count')
+    expect(init).toMatchObject({ method: 'POST', cache: 'no-store' })
+    expect(init?.headers).toMatchObject({ 'content-type': 'application/json' })
     expect(JSON.parse(String(init?.body))).toEqual(REQUEST)
   })
 
-  it('reads the catalogue from /catalogue', async () => {
-    const fetchImpl = mockFetch(() =>
-      jsonResponse({
-        conditions: [],
-        drugs: [],
-        labTests: [],
-        sexOptions: [],
-        ageBounds: { min: 0, max: 110 },
-        threshold: 10,
-        rounding: 5,
-        methodVersion: '2.3',
-      }),
-    )
-    const client = createApiClient('https://api.example.test/v1', fetchImpl)
-
-    const catalogue = await client.getCatalogue()
-
-    expect(catalogue.threshold).toBe(10)
-    expect(fetchImpl.mock.calls[0]?.[0]).toBe('https://api.example.test/v1/catalogue')
+  it('returns a refusal as an answer, not an error', async () => {
+    const refusal = { status: 'refused', reason: 'Fewer than 10 patients match.' }
+    expect(await setUp(() => json(refusal)).api.countCohort(REQUEST)).toEqual(refusal)
   })
 
-  it('turns a contract error into an ApiRequestError with its issues', async () => {
-    const fetchImpl = mockFetch(() =>
-      jsonResponse(
-        {
-          error: {
-            code: 'invalid_request',
-            message: 'The request does not match the contract.',
-            issues: [{ path: 'age.min', message: 'Age range minimum must not exceed its maximum.' }],
-          },
-        },
-        400,
-      ),
-    )
-    const client = createApiClient('https://api.example.test/v1', fetchImpl)
-
-    await expect(client.requestCount(REQUEST)).rejects.toMatchObject({
-      name: 'ApiRequestError',
-      status: 400,
-      code: 'invalid_request',
-      issues: [{ path: 'age.min' }],
-    })
+  it('keeps the code from a contract error', async () => {
+    const { api } = setUp(() => json({ code: 'no_dataset', message: 'None yet.' }, 503))
+    await expect(api.getMeta()).rejects.toMatchObject({ status: 503, code: 'no_dataset', message: 'None yet.' })
   })
 
-  it('reports a non-JSON failure as service unavailable', async () => {
-    const fetchImpl = mockFetch(() => new Response('upstream timed out', { status: 504 }))
-    const client = createApiClient('https://api.example.test/v1', fetchImpl)
+  it.each([
+    ['a refused connection', () => Promise.reject(new TypeError('fetch failed'))],
+    ['a page that is not JSON', () => new Response('<html>', { status: 200 })],
+    ['a gateway error', () => new Response('timed out', { status: 504 })],
+  ])('reports %s as unreachable', async (_name, respond) => {
+    await expect(setUp(respond).api.getCatalog()).rejects.toMatchObject({ code: 'unreachable' })
+  })
 
-    const error = await client.getQuality().catch((caught: unknown) => caught)
-
-    expect(error).toBeInstanceOf(ApiRequestError)
-    expect(error).toMatchObject({ status: 504, code: 'service_unavailable' })
+  it('treats bad-input tests that were not run as missing, but not an outage', async () => {
+    const missing = setUp(() => json({ code: 'not_found', message: '' }, 404))
+    expect(await missing.api.getBadInputTests()).toBeNull()
+    const down = setUp(() => json({ code: 'internal_error', message: '' }, 500))
+    await expect(down.api.getBadInputTests()).rejects.toMatchObject({ code: 'internal_error' })
   })
 })
