@@ -46,6 +46,11 @@ def test_plain_ml_min_is_never_pooled_even_when_it_is_the_most_common_unit(publi
         assert con.execute("SELECT count(*) FROM clinical.rejects WHERE reason = 'unit_mismatch'").fetchone()[0] == 28
 
 
+def test_nothing_to_report_on_clean_data(publish):
+    report = publish()
+    assert report["drug_name_corrections"] == [] and report["unit_mismatches"] == []
+
+
 def test_the_api_does_not_serve_these_patient_counts(client, publish):
     rows, people = make_people(40)
     rows["medications"] = prescriptions(people, ABUSE_DETERRENT)
