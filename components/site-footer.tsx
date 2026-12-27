@@ -7,8 +7,7 @@ export function SiteFooter() {
         <div className="max-w-md">
           <p className="text-[15px] font-semibold tracking-[-0.01em] text-ink">The Hamsons</p>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            Clinical data platform. Counts below the disclosure threshold are withheld, and every released count is
-            rounded.
+            Clinical data platform. Counts under 10 are withheld. All patients are synthetic.
           </p>
         </div>
 
@@ -30,7 +29,6 @@ export function SiteFooter() {
               </Link>
             </li>
           </ul>
-          <p className="meta mt-4 md:text-right">Method version 2.3</p>
         </nav>
       </div>
     </footer>

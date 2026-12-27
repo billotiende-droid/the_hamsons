@@ -69,12 +69,12 @@ export default function OpengraphImage() {
             Ask the record a question. Get a count you can defend.
           </span>
           <span style={{ fontSize: 30, color: '#4A645F' }}>
-            Governed counts from linked clinical records. Small cohorts are withheld.
+            Patient counts from clinical records. Small groups are withheld.
           </span>
         </div>
 
         <div style={{ display: 'flex', fontSize: 21, letterSpacing: 3, color: '#4A645F' }}>
-          METHOD V2.3 · ROUNDED TO THE NEAREST 5 · WITHHELD BELOW 10
+          SYNTHETIC PATIENTS · COUNTS UNDER 10 WITHHELD
         </div>
       </div>
     ),

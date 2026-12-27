@@ -19,7 +19,7 @@ export const siteConfig = {
   name: 'The Hamsons',
   shortName: 'Hamsons',
   description:
-    'The Hamsons counts people in linked clinical records. Every answer is a rounded count, or a refusal when a cohort is too small to protect the people in it.',
+    'The Hamsons counts patients in clinical records. Every answer is a number, or a refusal when a group is too small to protect the people in it.',
   url: resolveSiteUrl(),
   locale: 'en_GB',
 } as const
