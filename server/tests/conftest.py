@@ -18,6 +18,15 @@ WRITER, READER = os.environ["TEST_PIPELINE_DATABASE_URL"], os.environ["TEST_DATA
 TEST_KEY = "test-key-" * 5
 
 
+def make_people(count: int) -> tuple[dict[str, list[dict]], list[str]]:
+    """Patients with no records yet, and their IDs."""
+    rows = {name: [] for name in make_sample.HEADERS}
+    people = [f"22222222-2222-4222-8222-2222222222{n:02}" for n in range(count)]
+    rows["patients"] = [dict(Id=p, BIRTHDATE="1980-01-01", FIRST=f"Given{n}", LAST=f"Family{n}")
+                        for n, p in enumerate(people)]
+    return rows, people
+
+
 @pytest.fixture(scope="session")
 def publish(tmp_path_factory):
     """Publish rows (default: the invented sample) to the test database and return the report."""
