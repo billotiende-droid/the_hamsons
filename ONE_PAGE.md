@@ -14,8 +14,12 @@ counts only. It is one PostgreSQL transaction, so a failure at any step leaves t
 | Unknown patient | Remove | Age and identity can't be checked |
 | HbA1c in mmol/mol | Convert to % | One unit per test |
 | Unknown unit, or HbA1c outside 2–25% | Remove | Guessing a unit would invent a result |
+| Kidney filtration (LOINC 33914-3) in mL/min | Remove as `unit_mismatch` | It isn't adjusted for body surface area like mL/min/1.73 m², and we don't assume that adjustment |
 | Tests with no conversion rule | Keep the most common unit | Different units must not be mixed |
 | Text results | Keep the row, withhold the text | Free text can contain identifying details |
+
+On the full dataset, 14,640 kidney results are removed this way. Offering them as a separate mL/min series would need its
+own cohort and its own under-10 check.
 
 Every row is either kept or listed in `rejects` with a reason. The run stops if the totals don't add up.
 `GET /api/v1/quality/report` gives the number of rows each rule affected.
@@ -44,7 +48,5 @@ the run and nothing is published. The idea comes from tools that block code cont
 - Drug names use text rules, a short brand list and seven corrections found on the full dataset, not the full RxNorm
   database. The corrections added 16 patients to oxycodone and 34 to hydrocodone. Two rare brands, Estrostep Fe and
   Pulmozyme, are still listed by brand; each has fewer than 10 patients, so neither is offered as a choice.
-- Kidney filtration rate (LOINC 33914-3) arrives in two units with no conversion rule, so 14,640 results in the less
-  common one are removed.
 - Near-duplicate rows that differ in any field are kept.
 - Not built: login, query history, noise, incremental loading.
