@@ -2,56 +2,48 @@
 
 import { useCallback, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Catalogue, CountResult } from '@/lib/api/types'
-import { refusalCopy } from '@/lib/explore/describe'
-import type { FollowUp } from '@/lib/explore/follow-ups'
+import type { Catalog, CountResult } from '@/lib/api/types'
+import { describeQuery } from '@/lib/explore/describe'
+import type { FollowUp } from '@/lib/explore/suggestions'
 import { exploreHref, exploreKey, type ExploreQuery } from '@/lib/explore/query'
-import { formatCount } from '@/lib/format'
 import { QuestionBuilder } from './question-builder'
-import { ResultPanel } from './result-panel'
+import { ResultPanel, resultSentence } from './result-panel'
 
 interface ExploreWorkspaceProps {
-  catalogue: Catalogue
+  catalog: Catalog
   query: ExploreQuery
-  result: CountResult
+  result: CountResult | null
   followUps: FollowUp[]
 }
 
-export function ExploreWorkspace({ catalogue, query, result, followUps }: ExploreWorkspaceProps) {
+export function ExploreWorkspace({ catalog, query, result, followUps }: ExploreWorkspaceProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   const apply = useCallback(
     (next: ExploreQuery) => {
-      const href = exploreHref(next)
       startTransition(() => {
-        router.replace(href, { scroll: false })
+        router.replace(exploreHref(next), { scroll: false })
       })
     },
     [router],
   )
 
-  const announcement =
-    result.outcome === 'released'
-      ? `Count released: ${formatCount(result.count)} people match this question.`
-      : `Count withheld. ${refusalCopy(result).body}`
-
   return (
     <>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start lg:gap-6">
-        <QuestionBuilder catalogue={catalogue} query={query} pending={isPending} onApply={apply} />
+        <QuestionBuilder catalog={catalog} query={query} pending={isPending} onApply={apply} />
         <div className="result-slot" data-pending={isPending ? 'true' : 'false'}>
           <ResultPanel
             key={exploreKey(query)}
-            query={query}
+            question={describeQuery(query, catalog)}
             result={result}
-            catalogue={catalogue}
             followUps={followUps}
           />
         </div>
       </div>
       <p role="status" aria-live="polite" className="sr-only">
-        {announcement}
+        {resultSentence(result)}
       </p>
     </>
   )

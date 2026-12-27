@@ -2,14 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ExampleQuestions } from '@/components/explore/example-questions'
 import { ExploreWorkspace } from '@/components/explore/explore-workspace'
-import { loadCatalogue, loadCount } from '@/lib/api/server'
-import { getFollowUps } from '@/lib/explore/follow-ups'
-import { exploreKey, parseExploreQuery, toCountRequest } from '@/lib/explore/query'
+import { ServiceNotice } from '@/components/service-notice'
+import { loadFromApi } from '@/lib/api/server'
+import { exploreKey, parseExploreQuery, toCohortRequest } from '@/lib/explore/query'
+import { getFollowUps } from '@/lib/explore/suggestions'
 
 export const metadata: Metadata = {
   title: 'Explore',
-  description:
-    'Build a question about the record and get a governed count. Cohorts smaller than the disclosure threshold are withheld, and released counts are rounded.',
+  description: 'Count patients by diagnosis, drug and lab result. Counts under the minimum are withheld.',
   alternates: { canonical: '/explore' },
 }
 
@@ -17,27 +17,31 @@ type SearchParams = Record<string, string | string[] | undefined>
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams
-  const catalogue = await loadCatalogue()
-  const query = parseExploreQuery(params, catalogue)
-  const result = await loadCount(toCountRequest(query))
-  const followUps = getFollowUps(query, result, catalogue)
+  const loaded = await loadFromApi(async (api) => {
+    const [catalog, meta] = await Promise.all([api.getCatalog(), api.getMeta()])
+    const query = parseExploreQuery(params, catalog)
+    const request = toCohortRequest(query)
+    return { catalog, meta, query, result: request ? await api.countCohort(request) : null }
+  })
+  if (!loaded.ok) return <ServiceNotice problem={loaded.problem} />
+  const { catalog, meta, query, result } = loaded.data
+  const followUps = getFollowUps(query, result?.status === 'refused', catalog)
 
   return (
     <main id="content" className="relative">
       <section className="mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 sm:pt-14">
         <header className="max-w-3xl">
           <p className="eyebrow">Explore</p>
-          <h1 className="page-title mt-3">Build a question about the record</h1>
+          <h1 className="page-title mt-3">Build a question about the patients</h1>
           <p className="lede mt-4">
-            Choose criteria and the count follows. The question lives in the address bar, so any result can be shared or
-            quoted with its query id.
+            Choose filters and the count follows. The question lives in the address bar, so any result can be shared.
           </p>
         </header>
 
-        <ExampleQuestions currentKey={exploreKey(query)} />
+        <ExampleQuestions catalog={catalog} currentKey={exploreKey(query)} />
 
         <div className="mt-8">
-          <ExploreWorkspace catalogue={catalogue} query={query} result={result} followUps={followUps} />
+          <ExploreWorkspace catalog={catalog} query={query} result={result} followUps={followUps} />
         </div>
       </section>
 
@@ -48,24 +52,21 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           </h2>
           <div className="mt-6 grid gap-6 md:grid-cols-3">
             <div className="border-t border-line pt-4">
-              <p className="eyebrow">Rounding</p>
+              <p className="eyebrow">Matching</p>
               <p className="mt-2 text-[15px] leading-relaxed text-ink">
-                Released counts are rounded to the nearest {catalogue.rounding} people. The unrounded number never leaves
-                the counting service.
+                A patient must match every filter, on any date. A lab filter matches if any one of their results does.
               </p>
             </div>
             <div className="border-t border-line pt-4">
               <p className="eyebrow">Withholding</p>
               <p className="mt-2 text-[15px] leading-relaxed text-ink">
-                A cohort smaller than {catalogue.threshold} people is not released. The response says only that it is
-                below the threshold, never whether it is zero.
+                Counts under {meta.minimum_count} are not shown. The answer never says whether the number was zero.
               </p>
             </div>
             <div className="border-t border-line pt-4">
-              <p className="eyebrow">Combination</p>
+              <p className="eyebrow">Choices</p>
               <p className="mt-2 text-[15px] leading-relaxed text-ink">
-                Every filter must hold at once. One person can be counted once, and age ranges snap to five-year bounds
-                so the URL and the count always agree.{' '}
+                Diagnoses, drugs and lab tests held by fewer than {meta.minimum_count} patients are not listed.{' '}
                 <Link href="/method" className="link-action">
                   Read the method
                 </Link>
