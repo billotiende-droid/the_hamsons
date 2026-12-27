@@ -1,0 +1,57 @@
+[
+  {
+    "attack": "Wrong unit label: 53 written as %",
+    "response": "Row rejected as implausible_value",
+    "passed": true
+  },
+  {
+    "attack": "Unit we have no rule for: g/L",
+    "response": "Row rejected as unknown_unit",
+    "passed": true
+  },
+  {
+    "attack": "Impossible date: 30 February",
+    "response": "Row rejected as impossible_date",
+    "passed": true
+  },
+  {
+    "attack": "Test dated before birth",
+    "response": "Row rejected as date_before_birth",
+    "passed": true
+  },
+  {
+    "attack": "Unknown patient",
+    "response": "Row rejected as unknown_patient",
+    "passed": true
+  },
+  {
+    "attack": "Blank result",
+    "response": "Row rejected as missing_value",
+    "passed": true
+  },
+  {
+    "attack": "Malformed row: too few cells",
+    "response": "Row rejected as malformed_row",
+    "passed": true
+  },
+  {
+    "attack": "All seven bad rows together",
+    "response": "Research answer unchanged",
+    "passed": true
+  },
+  {
+    "attack": "Patient name hidden in a description",
+    "response": "Run stopped, nothing published",
+    "passed": true
+  },
+  {
+    "attack": "Query narrowed below 10 patients",
+    "response": "Fewer than 10 patients match.",
+    "passed": true
+  },
+  {
+    "attack": "Query with a patient_id field",
+    "response": "HTTP 422, validation_error",
+    "passed": true
+  }
+]
