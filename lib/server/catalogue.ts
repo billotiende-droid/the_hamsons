@@ -1,7 +1,7 @@
 import type { Catalogue } from '@/lib/api/types'
 
 export const METHOD_VERSION = '2.3'
-export const DISCLOSURE_THRESHOLD = 8
+export const DISCLOSURE_THRESHOLD = 10
 export const COUNT_ROUNDING = 5
 export const AGE_BOUNDS = { min: 0, max: 110 } as const
 export const MAX_FILTERS_PER_TYPE = 4
