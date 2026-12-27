@@ -43,6 +43,7 @@ CORRECTIONS = [(re.compile(pattern, re.I), replacement) for pattern, replacement
     (r"^([a-z]{4,})/(?=[a-z]{4,}$)", r"\1 / "),         # Acetaminophen/Hydrocodone
     (r"\bhydrocholoride\b", "hydrochloride"),          # spelling mistake in the source
     (r"\s+macrocrystals\b", ""),                       # a form of nitrofurantoin
+    (r"^norinyl 1\+50\b.*$", "mestranol / norethindrone"),
 ]]
 
 _LEAD = re.compile(r"^(nda\d+\s+)?(\d[\d.]*\s*(hr|ml|actuat|day)\s+)*", re.I)
