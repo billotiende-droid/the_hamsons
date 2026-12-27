@@ -37,6 +37,10 @@ SALTS = {"hydrochloride", "sodium", "potassium", "calcium", "sulfate", "succinat
          "fumarate", "bitartrate", "mesylate", "hydrobromide", "propionate"}
 MINERALS = {"ferrous", "magnesium", "calcium", "sodium", "potassium", "lithium", "zinc"}
 
+# Fixes made to the text before the name rules run. Each run reports the patients counted before and after them.
+CORRECTIONS = [(re.compile(pattern, re.I), replacement) for pattern, replacement in [
+]]
+
 _LEAD = re.compile(r"^(nda\d+\s+)?(\d[\d.]*\s*(hr|ml|actuat|day)\s+)*", re.I)
 _STRENGTH = re.compile(r"\s+\d[\d.,/]*\s*(mg|mcg|ug|ml|g|unt|meq|mmol|hr|day|%).*$", re.I)
 _FORM = re.compile(r"\s+(oral|injectable|topical|extended|delayed|chewable|prefilled|"
@@ -45,6 +49,13 @@ _FORM = re.compile(r"\s+(oral|injectable|topical|extended|delayed|chewable|prefi
 
 def generic_name(description: str) -> str:
     """'24 HR Metformin hydrochloride 500 MG Oral Tablet' -> 'metformin'."""
+    for pattern, replacement in CORRECTIONS:
+        description = pattern.sub(replacement, description)
+    return uncorrected_name(description)
+
+
+def uncorrected_name(description: str) -> str:
+    """The name without CORRECTIONS, also used to report what they changed."""
     text = re.sub(r"\[.*?\]", " ", description).strip()
     names = set()
     for part in re.split(r"\s+/\s+", text):
