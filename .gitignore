@@ -1,6 +1,3 @@
-# Has its own repository
-/frontend/
-
 # Secrets
 .env
 .env.*
