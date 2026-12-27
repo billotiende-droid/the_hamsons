@@ -118,7 +118,7 @@ export default function MethodPage() {
                   small group, and the platform does not yet prevent that.
                 </li>
                 <li>
-                  Drug names use simple text rules, and a few come out wrong. A drug listed under an odd name is missing
+                  Drug names use text rules and a short list of brands. A rare brand that is not on the list is missing
                   from the count for its real ingredient.
                 </li>
                 <li>
