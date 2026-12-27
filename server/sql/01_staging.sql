@@ -2,7 +2,7 @@
 CREATE TEMP TABLE run_settings (as_of date NOT NULL) ON COMMIT DROP;
 CREATE TEMP TABLE unit_rules (code text, unit text, std text, mul float8, plus float8) ON COMMIT DROP;
 CREATE TEMP TABLE plausible (code text, low float8, high float8) ON COMMIT DROP;
-CREATE TEMP TABLE drug_map (description text PRIMARY KEY, ingredients text[]) ON COMMIT DROP;
+CREATE TEMP TABLE drug_map (description text PRIMARY KEY, ingredients text[], uncorrected text[]) ON COMMIT DROP;
 CREATE TEMP TABLE changes (source_file text, rule text, affected bigint) ON COMMIT DROP;
 CREATE TEMP TABLE rejects_in (source_file text, row_num bigint, reason text) ON COMMIT DROP;
 

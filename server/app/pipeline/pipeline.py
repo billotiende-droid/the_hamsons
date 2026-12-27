@@ -36,8 +36,9 @@ def run(database_url: str, data: Path, as_of: date | None = None, sample: bool =
 
         # Each distinct drug text is translated once, then joined.
         cur.execute("SELECT DISTINCT description FROM medications_in WHERE description IS NOT NULL")
-        cur.executemany("INSERT INTO drug_map VALUES (%s, %s)",
-                        [(d, rules.generic_name(d).split(" / ")) for (d,) in cur.fetchall()])
+        cur.executemany("INSERT INTO drug_map VALUES (%s, %s, %s)",
+                        [(d, rules.generic_name(d).split(" / "), rules.uncorrected_name(d).split(" / "))
+                         for (d,) in cur.fetchall()])
         script("02_clean.sql")
         report = _report(cur, read)
         report["text_columns_checked_for_leaks"] = privacy.check_no_leaks(cur, identifiers)
