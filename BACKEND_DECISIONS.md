@@ -25,6 +25,8 @@ Why the backend is built this way, and what each choice costs.
 - **Wrong method:** the contract has no code for it, so it returns `not_found`.
 - **Logs:** request ID, route, status and time. An unexpected error logs only its type, because a database message can
   quote a value.
+- **Drug-name corrections:** applied to the source text before the name rules, so each run can count patients with and
+  without them. If a count or a change is under 10, the report gives no numbers for that drug.
 - **`text_columns_checked_for_leaks`:** counts the columns actually searched, currently 7. The 17 in `API_CONTRACT.md`
   is only an example.
 
