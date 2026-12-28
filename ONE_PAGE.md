@@ -13,10 +13,14 @@ counts only. It is one PostgreSQL transaction, so a failure at any step leaves t
 | Blank patient, date, code, drug or result | Remove | The row can't answer a question |
 | Unknown patient | Remove | Age and identity can't be checked |
 | HbA1c in mmol/mol | Convert to % | One unit per test |
+| Liver enzymes in [iU]/L | Treat as U/L | Two spellings of the same unit |
 | Unknown unit, or HbA1c outside 2–25% | Remove | Guessing a unit would invent a result |
 | Kidney filtration (LOINC 33914-3) in mL/min | Remove as `unit_mismatch` | It isn't adjusted for body surface area like mL/min/1.73 m², and we don't assume that adjustment |
 | Tests with no conversion rule | Keep the most common unit | Different units must not be mixed |
 | Text results | Keep the row, withhold the text | Free text can contain identifying details |
+
+On the full dataset, 10 globulin results in g/dL are also removed. The other 12,773 are labelled g/L but have values of
+the same size, so one label is wrong and converting would invent results.
 
 On the full dataset, 14,640 kidney results are removed this way. Offering them as a separate mL/min series would need its
 own cohort and its own under-10 check.
