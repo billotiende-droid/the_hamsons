@@ -7,6 +7,13 @@ export const TYPE_2_DIABETES = '44054006'
 export const METFORMIN = 'metformin'
 export const HBA1C = '4548-4'
 
+/** The filters inside the research question. Its age and date rules have no filter in the explorer. */
+export const RESEARCH_FILTERS: ExploreQuery = {
+  diagnosis: TYPE_2_DIABETES,
+  drug: METFORMIN,
+  lab: { code: HBA1C, operator: '>', value: 5.7 },
+}
+
 export interface FollowUp {
   id: string
   /** What to do, e.g. "Add a lab test". */
