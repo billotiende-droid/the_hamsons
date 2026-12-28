@@ -7,3 +7,4 @@ sample-data/
 coherent-clinical-data-csv/
 .venv/
 .ruff_cache/
+.env.aws
