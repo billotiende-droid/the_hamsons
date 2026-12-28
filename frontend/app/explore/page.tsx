@@ -3,9 +3,11 @@ import Link from 'next/link'
 import { ExampleQuestions } from '@/components/explore/example-questions'
 import { ExploreWorkspace } from '@/components/explore/explore-workspace'
 import { ServiceNotice } from '@/components/service-notice'
+import { loadAnswer } from '@/lib/api/answer'
 import { loadFromApi } from '@/lib/api/server'
 import { exploreKey, parseExploreQuery, toCohortRequest } from '@/lib/explore/query'
 import { getFollowUps } from '@/lib/explore/suggestions'
+import { exploreReceipt } from '@/lib/receipt'
 
 export const metadata: Metadata = {
   title: 'Explore',
@@ -17,15 +19,19 @@ type SearchParams = Record<string, string | string[] | undefined>
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams
-  const loaded = await loadFromApi(async (api) => {
-    const [catalog, meta] = await Promise.all([api.getCatalog(), api.getMeta()])
-    const query = parseExploreQuery(params, catalog)
-    const request = toCohortRequest(query)
-    return { catalog, meta, query, result: request ? await api.countCohort(request) : null }
-  })
+  const loaded = await loadFromApi((api) =>
+    loadAnswer(api, async (catalog) => {
+      const query = parseExploreQuery(params, catalog)
+      const request = toCohortRequest(query)
+      return { query, result: request ? await api.countCohort(request) : null }
+    }),
+  )
   if (!loaded.ok) return <ServiceNotice problem={loaded.problem} />
-  const { catalog, meta, query, result } = loaded.data
+  const { answer, catalog, meta } = loaded.data
+  const { query, result } = answer
   const followUps = getFollowUps(query, result?.status === 'refused', catalog)
+  // Written here, from the question that was counted, so later edits in the builder can't change it.
+  const receipt = result && exploreReceipt(query, result, loaded.data)
 
   return (
     <main id="content" className="relative">
@@ -41,7 +47,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         <ExampleQuestions catalog={catalog} currentKey={exploreKey(query)} />
 
         <div className="mt-8">
-          <ExploreWorkspace catalog={catalog} query={query} result={result} followUps={followUps} />
+          <ExploreWorkspace catalog={catalog} query={query} result={result} followUps={followUps} receipt={receipt} />
         </div>
       </section>
 

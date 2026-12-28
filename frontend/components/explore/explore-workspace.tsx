@@ -6,6 +6,7 @@ import type { Catalog, CountResult } from '@/lib/api/types'
 import { describeQuery } from '@/lib/explore/describe'
 import type { FollowUp } from '@/lib/explore/suggestions'
 import { exploreHref, exploreKey, type ExploreQuery } from '@/lib/explore/query'
+import type { Receipt } from '@/lib/receipt'
 import { QuestionBuilder } from './question-builder'
 import { ResultPanel, resultSentence } from './result-panel'
 
@@ -14,9 +15,11 @@ interface ExploreWorkspaceProps {
   query: ExploreQuery
   result: CountResult | null
   followUps: FollowUp[]
+  /** Null before a question has been asked. */
+  receipt: Receipt | null
 }
 
-export function ExploreWorkspace({ catalog, query, result, followUps }: ExploreWorkspaceProps) {
+export function ExploreWorkspace({ catalog, query, result, followUps, receipt }: ExploreWorkspaceProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -39,6 +42,7 @@ export function ExploreWorkspace({ catalog, query, result, followUps }: ExploreW
             question={describeQuery(query, catalog)}
             result={result}
             followUps={followUps}
+            receipt={receipt}
           />
         </div>
       </div>

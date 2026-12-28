@@ -3,10 +3,12 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { ResultPanel } from '@/components/explore/result-panel'
 import { ServiceNotice } from '@/components/service-notice'
+import { loadAnswer } from '@/lib/api/answer'
 import { loadFromApi } from '@/lib/api/server'
 import { exploreHref } from '@/lib/explore/query'
-import { HBA1C, METFORMIN, TYPE_2_DIABETES } from '@/lib/explore/suggestions'
+import { RESEARCH_FILTERS } from '@/lib/explore/suggestions'
 import { formatCount, formatDate, formatRule } from '@/lib/format'
+import { researchReceipt } from '@/lib/receipt'
 import { siteConfig } from '@/lib/site'
 
 export const metadata: Metadata = {
@@ -19,22 +21,20 @@ const EXPLORE_RESEARCH_QUESTION = {
   id: 'explore-research',
   label: 'Open it in the explorer',
   detail: 'Without the age and date rules, so the count can differ',
-  href: exploreHref({ diagnosis: TYPE_2_DIABETES, drug: METFORMIN, lab: { code: HBA1C, operator: '>', value: 5.7 } }),
+  href: exploreHref(RESEARCH_FILTERS),
 }
 
 export default async function HomePage() {
-  const loaded = await loadFromApi((api) =>
-    Promise.all([api.getMeta(), api.getResearchQuestion(), api.getQualityReport()]),
-  )
+  const loaded = await loadFromApi((api) => loadAnswer(api, () => api.getResearchQuestion()))
   if (!loaded.ok) return <ServiceNotice problem={loaded.problem} />
-  const [meta, research, report] = loaded.data
+  const { answer: research, meta, report } = loaded.data
   const files = Object.entries(report.files)
   const rowsKept = files.reduce((sum, [, file]) => sum + file.kept, 0)
 
   return (
     <main id="content">
       <section className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-20">
-        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] lg:gap-12">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] lg:gap-12">
           <div>
             <p className="eyebrow">Clinical data platform</p>
             <h1 className="display-title mt-4">Ask the record a question. Get a count you can defend.</h1>
@@ -59,6 +59,7 @@ export default async function HomePage() {
               question={research.question}
               result={research.result}
               followUps={[EXPLORE_RESEARCH_QUESTION]}
+              receipt={researchReceipt(research.question, research.result, loaded.data)}
             />
           </div>
         </div>
