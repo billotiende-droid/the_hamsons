@@ -3,6 +3,8 @@
 A clinical data platform that turns four raw patient CSV files into one clean, private dataset and answers questions only
 with counts. Built for Dumroo Hackathon 2026, **Problem 3: Mini Clinical Data Platform**.
 
+# Issue on bad inputs during demo record : https://github.com/billotiende-droid/the_hamsons/issues/1
+
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![PostgreSQL 16+](https://img.shields.io/badge/PostgreSQL-16+-4169E1?logo=postgresql&logoColor=white)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white) ![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB) ![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white) ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white) ![Playwright](https://img.shields.io/badge/Playwright-2EAD33)
