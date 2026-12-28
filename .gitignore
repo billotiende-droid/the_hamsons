@@ -20,7 +20,7 @@ __pycache__/
 
 # Documents kept on this computer only
 *.md
-AI_LOG.md
+
 
 # Logs, editors and system files
 *.log
