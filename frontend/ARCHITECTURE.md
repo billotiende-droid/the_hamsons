@@ -13,6 +13,7 @@ refusal. The browser's main job is to change the URL. All figures come from the 
 | `app/` | Pages: home, explore, quality and method |
 | `components/` | What the user sees. `components/explore/` holds the question builder and result |
 | `lib/explore/` | Question logic: read, describe, suggest. No network calls |
+| `lib/receipt.ts` | Writes the answer receipt that is shown, copied and printed |
 | `lib/api/` | The only way to the backend: loader, client and generated types |
 | `tests/` | `unit/` runs alone; `e2e/` needs the backend running |
 
@@ -24,11 +25,19 @@ Example: `/explore?c=44054006&d=metformin&lab=4548-4:gt:5.7`
 3. `loadFromApi()` calls the backend and returns the answer, or a problem the page can explain.
 4. `ExploreWorkspace` shows the builder and result. Changing a filter changes the URL and starts again.
 
+## Answer receipt
+A dropdown in the result card, closed at first. Printing with it open prints only the receipt.
+
+`loadAnswer()` reads the dataset ID, asks the question, then checks the ID again. If a new dataset was published in
+between, it starts over, so an answer and its receipt always describe the same dataset. `lib/receipt.ts` then turns the
+question that was sent into finished text on the server. Later edits can't change it, and a refusal reads the same
+whatever the withheld number was. Its counting rules are fixed text: update them if the backend's rules change.
+
 ## Pages
 | Page | Backend routes |
 |---|---|
-| `/` | `/meta`, `/research-question`, `/quality/report` |
-| `/explore` | `/catalog`, `/meta`, `/cohorts/count` |
+| `/` | `/meta`, `/catalog`, `/research-question`, `/quality/report` |
+| `/explore` | `/meta`, `/catalog`, `/cohorts/count`, `/quality/report` |
 | `/quality` | `/meta`, `/quality/report`, `/quality/bad-input-tests` |
 | `/method` | None. It is fixed text, so update it when a cleaning or privacy rule changes |
 
