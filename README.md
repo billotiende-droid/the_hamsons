@@ -5,9 +5,10 @@ with counts. Built for Dumroo Hackathon 2026, **Problem 3: Mini Clinical Data Pl
 
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![PostgreSQL 16+](https://img.shields.io/badge/PostgreSQL-16+-4169E1?logo=postgresql&logoColor=white)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white) ![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB) ![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white) ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white) ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white) ![Playwright](https://img.shields.io/badge/Playwright-2EAD33)
+![AWS Elastic Beanstalk](https://img.shields.io/badge/AWS-Elastic_Beanstalk-FF9900) ![AWS RDS](https://img.shields.io/badge/AWS-RDS_PostgreSQL_18-527FFF) ![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
 
-**Demo:** TODO, add the link once it is deployed · **[Design and limits](ONE_PAGE.md)** · **[How I used AI](AI_LOG.md)**
+**[Live demo](https://the-hamsons.vercel.app)** · **[Live API](http://the-hamsons-api.eu-north-1.elasticbeanstalk.com/docs)** · **[Design and limits](ONE_PAGE.md)** · **[How I used AI](AI_LOG.md)**
 
 ## The answer
 > How many patients aged 18 or over when they started metformin, with type 2 diabetes, had at least one HbA1c above 5.7%
@@ -33,7 +34,11 @@ like my relative receive.
 This project uses only synthetic data: the challenge data and an invented sample.
 
 ## Review it in 5 minutes
-[Set it up](#set-up-and-run) with the invented sample and start both servers. Run commands from `server/`.
+**With no setup:** steps 1 to 3 below work on the live site, with the challenge data: see [the answer](https://the-hamsons.vercel.app),
+[a refusal](https://the-hamsons.vercel.app/explore?lab=4548-4:gt:20) and the receipt under each. The [Quality page](https://the-hamsons.vercel.app/quality) shows the cleaning
+report and the bad inputs.
+
+**On your computer:** [set it up](#set-up-and-run) with the invented sample and start both servers. Run commands from `server/`.
 
 | | Do this | You should see |
 |---|---|---|
@@ -217,29 +222,40 @@ Never commit `.env`.
 </details>
 
 <details>
-<summary>Deploying a demo (not tried yet)</summary>
+<summary>Deployment on AWS and Vercel</summary>
 
-This hosts the challenge data, so judges can query it. The patients are synthetic, and the site shows only summaries and
-counts of 10 or more. The CSV files and `PSEUDONYM_KEY` stay on your computer. The backend and database go on AWS, and the
-frontend on Vercel. Set a budget alert first, and delete the AWS resources when you no longer need them.
+| Part | Runs on | Status |
+|---|---|---|
+| Database | AWS RDS, PostgreSQL 18.3, `db.t4g.micro`, Stockholm (`eu-north-1`) | Live, with the challenge data |
+| API | AWS Elastic Beanstalk, Python 3.11, one `t3.micro` server | [Live](http://the-hamsons-api.eu-north-1.elasticbeanstalk.com/docs) |
+| Frontend | Vercel | [Live](https://the-hamsons.vercel.app) |
 
-1. **Database (AWS RDS):** create a PostgreSQL 16 database. Allow port 5432 only from your own IP address and, after
-   step 3, from the API's security group.
-2. **Load the data** from `server/` on your computer. Run the setup commands above with `-h RDS-ADDRESS -d postgres`.
-   Put the RDS address in a separate settings file, `.env.aws`, with `?sslmode=require` after each database name, and
-   load it with `set -a; source .env.aws; set +a`. Then run `python run.py --data /path/to/csv-folder`.
-   If a small database runs out of memory, nothing is published; use a larger size for the load and try again.
-3. **API (AWS Elastic Beanstalk):** from the main folder, run
-   `git archive --format=zip -o hamsons-api.zip HEAD:server`. It packs only committed files, so no `.env` or patient
-   data. Upload it to a single-instance Python 3.11 environment. Set `PORT=8000`, `LOG_LEVEL=INFO` and `DATABASE_URL`
+The live site uses the challenge data so judges can query it. The patients are synthetic, and the API returns only
+summaries and counts of 10 or more. The CSV files and `PSEUDONYM_KEY` are not on AWS. To repeat it, set a budget alert,
+then:
+
+1. **Create the database (RDS):** PostgreSQL 16 or newer, with public access on and no initial database name. Allow port
+   5432 only from your own IP address.
+2. **Load the data** from `server/`. Run the setup commands above with `-h RDS-ADDRESS -d postgres`. Copy `.env.example`
+   to `.env.aws`, delete the two `TEST_` lines, and end both addresses with `@RDS-ADDRESS:5432/hamsons?sslmode=require`.
+   ```bash
+   set -a; source .env.aws; set +a
+   python run.py --data /path/to/csv-folder
+   ```
+   This is much slower than on a laptop, because the database is small. If it fails, nothing is published.
+3. **Create the API (Elastic Beanstalk):** from the main folder, pack the committed files, so no settings or patient
+   data are included.
+   ```bash
+   git archive --format=zip -o hamsons-api.zip HEAD:server
+   ```
+   Upload the zip to a single-instance Python 3.11 environment. Set `PORT=8000`, `LOG_LEVEL=INFO` and `DATABASE_URL`
    (the `api_reader` address). Never put `PSEUDONYM_KEY` or `PIPELINE_DATABASE_URL` there.
-4. **Check it:** open `http://API-ADDRESS/api/v1/health`, then `/api/v1/meta`. The first works without the database; the
-   second needs it, and shows `"is_sample":false` for the challenge data.
-5. **Frontend (Vercel):** set the root folder to `frontend` and `API_URL` to `http://API-ADDRESS`.
+4. **Connect them:** in the database's security group, also allow port 5432 from the API's security group. Then
+   `/api/v1/meta` should show `"is_sample":false`.
+5. **Create the frontend (Vercel):** set the root folder to `frontend` and `API_URL` to `http://API-ADDRESS`.
 
-A single instance uses plain HTTP. That is acceptable for synthetic data, but not for real patients.
-
-When the API changes, deploy the backend first, then regenerate the types and deploy the frontend.
+The API uses plain HTTP. That is acceptable for synthetic data, but not for real patients. Pushing to GitHub does not
+update the API; upload a new zip. When the API changes, deploy it first, then regenerate the types and deploy the frontend.
 
 </details>
 
