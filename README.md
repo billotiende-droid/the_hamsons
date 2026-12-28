@@ -219,13 +219,25 @@ Never commit `.env`.
 <details>
 <summary>Deploying a demo (not tried yet)</summary>
 
-Host the invented sample, not the challenge data.
+This hosts the challenge data, so judges can query it. The patients are synthetic, and the site shows only summaries and
+counts of 10 or more. The CSV files and `PSEUDONYM_KEY` stay on your computer. The backend and database go on AWS, and the
+frontend on Vercel. Set a budget alert first, and delete the AWS resources when you no longer need them.
 
-1. **Railway:** add PostgreSQL 16+ and run `sql/setup.sql` on it. Deploy `server/` with
-   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Give the API only `DATABASE_URL`, `ALLOWED_ORIGINS` and
-   `LOG_LEVEL`.
-2. **Load the sample once** from your computer, with `PIPELINE_DATABASE_URL` pointing at Railway.
-3. **Vercel:** set the root folder to `frontend` and `API_URL` to the Railway address.
+1. **Database (AWS RDS):** create a PostgreSQL 16 database. Allow port 5432 only from your own IP address and, after
+   step 3, from the API's security group.
+2. **Load the data** from `server/` on your computer. Run the setup commands above with `-h RDS-ADDRESS -d postgres`.
+   Put the RDS address in a separate settings file, `.env.aws`, with `?sslmode=require` after each database name, and
+   load it with `set -a; source .env.aws; set +a`. Then run `python run.py --data /path/to/csv-folder`.
+   If a small database runs out of memory, nothing is published; use a larger size for the load and try again.
+3. **API (AWS Elastic Beanstalk):** from the main folder, run
+   `git archive --format=zip -o hamsons-api.zip HEAD:server`. It packs only committed files, so no `.env` or patient
+   data. Upload it to a single-instance Python 3.11 environment. Set `PORT=8000`, `LOG_LEVEL=INFO` and `DATABASE_URL`
+   (the `api_reader` address). Never put `PSEUDONYM_KEY` or `PIPELINE_DATABASE_URL` there.
+4. **Check it:** open `http://API-ADDRESS/api/v1/health`, then `/api/v1/meta`. The first works without the database; the
+   second needs it, and shows `"is_sample":false` for the challenge data.
+5. **Frontend (Vercel):** set the root folder to `frontend` and `API_URL` to `http://API-ADDRESS`.
+
+A single instance uses plain HTTP. That is acceptable for synthetic data, but not for real patients.
 
 When the API changes, deploy the backend first, then regenerate the types and deploy the frontend.
 
