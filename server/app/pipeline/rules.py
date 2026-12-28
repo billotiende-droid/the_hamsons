@@ -19,6 +19,13 @@ for _code, _per_mmol in [("2339-0", 18.016), ("2345-7", 18.016),   # glucose
 # Kidney filtration per standard body surface area. The unit is fixed here, never chosen by how common it is.
 UNIT_RULES += [("33914-3", "ml/min/{1.73_m2}", "mL/min/{1.73_m2}", 1, 0)]
 
+# Liver enzymes: the source writes international units per litre as both U/L and [iU]/L.
+for _code in ("1742-6", "1920-8", "6768-6"):  # ALT, AST, alkaline phosphatase
+    UNIT_RULES += [(_code, "u/l", "U/L", 1, 0), (_code, "[iu]/l", "U/L", 1, 0)]
+
+# Globulin (10834-0) has no rule on purpose. Its g/L and g/dL values are the same size in the source, so one label is
+# wrong, and converting between them would invent results. The rarer g/dL is rejected as an unknown unit.
+
 # (LOINC, unit in lower case, note). Known units that measure something else, so they are never pooled or converted.
 UNIT_MISMATCHES = [("33914-3", "ml/min",
                     "Not adjusted for body surface area, and that adjustment is not assumed. Rejected, not pooled with "
