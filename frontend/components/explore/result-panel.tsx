@@ -1,19 +1,22 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { AnswerReceipt } from '@/components/receipt'
 import type { CountResult } from '@/lib/api/types'
 import type { FollowUp } from '@/lib/explore/suggestions'
 import { formatCount } from '@/lib/format'
+import type { Receipt } from '@/lib/receipt'
 
 interface ResultPanelProps {
   question: string
   /** Null before a question has been asked. */
   result: CountResult | null
   followUps: FollowUp[]
+  receipt?: Receipt | null
 }
 
 const FROST_BARS = [0, 1, 2, 3, 4]
 
-export function ResultPanel({ question, result, followUps }: ResultPanelProps) {
+export function ResultPanel({ question, result, followUps, receipt }: ResultPanelProps) {
   const outcome = result === null ? 'waiting' : result.status === 'ok' ? 'released' : 'refused'
 
   return (
@@ -87,6 +90,8 @@ export function ResultPanel({ question, result, followUps }: ResultPanelProps) {
           </ul>
         </div>
       )}
+
+      {receipt && <AnswerReceipt receipt={receipt} />}
     </section>
   )
 }

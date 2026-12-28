@@ -573,3 +573,47 @@
     filter: none;
   }
 }
+
+/* ── Printing a page with an open answer receipt prints only the receipt ──── */
+
+@media print {
+  body:has(.receipt[open]) *:not(.receipt[open], .receipt[open] *, :has(.receipt[open])),
+  .receipt[open] .receipt-screen-only {
+    display: none !important;
+  }
+
+  /* The boxes around the receipt must not add space, colour or effects. */
+  html:has(.receipt[open]),
+  body:has(.receipt[open]),
+  body :has(.receipt[open]) {
+    display: block !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  .receipt[open],
+  .receipt[open] * {
+    color: #000 !important;
+    background: #fff !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .receipt[open] {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .receipt-section {
+    break-inside: avoid;
+  }
+}
